@@ -1,0 +1,14 @@
+{
+  "name": "chess-bot-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A small neural network that teaches itself chess, and a page to play every stage of it.",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "perft": "node test/perft-deep.js",
+    "train": "node train/train.js",
+    "rate": "node train/rate.js",
+    "build": "node web/build.js"
+  }
+}
