@@ -75,6 +75,7 @@ svg { display: block; max-width: 100%; } svg text { font: 450 13px Inter; fill: 
 
 #learn { padding-top: 56px; display: grid; gap: 20px; scroll-margin-top: 0; } .intro { max-width: 760px; margin-bottom: 4px; } .intro h2 { font-size: clamp(27px, 4vw, 40px); margin-bottom: 14px; } .intro p { font-size: 18px; color: var(--soft); }
 .step { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px 44px; padding: clamp(20px, 3vw, 36px); align-items: center; } .step.flip .words { order: 2; } .step.flip { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+.wide { padding: clamp(18px, 3vw, 36px); display: grid; gap: 18px; } .wide .words p { max-width: 900px; } .wide .cap { font-size: 16px; min-height: 50px; margin: 0; max-width: 900px; }
 .words { display: grid; gap: 12px; } .words p { color: var(--soft); } .words .big { color: var(--text); font-size: 19px; font-weight: 600; } .blue { color: var(--blue); } .red { color: var(--red2); }
 .fig { position: relative; min-width: 0; } .fig canvas { width: 100%; height: auto; display: block; border-radius: 16px; } #map { max-width: 440px; margin: 0 auto; } #cells { cursor: pointer; } .cap { color: var(--soft); font-size: 14.5px; margin-top: 10px; min-height: 45px; }
 .pick { display: flex; gap: 6px; flex-wrap: wrap; } .pick button { border: 1px solid var(--line2); background: none; border-radius: 99px; padding: 6px 14px; min-height: 40px; font-size: 15px; font-weight: 550; } .pick button[aria-checked=true] { background: var(--text); color: #1c0c10; }

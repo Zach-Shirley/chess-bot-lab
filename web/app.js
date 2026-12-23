@@ -3,7 +3,7 @@ import { Board, START_FEN, F_CAPTURE, mFrom, mTo, mPromo, to64, sqName } from '.
 import { Net, NetEval, INPUTS, chance, inputOf } from '../src/net.js';
 import { MATE } from '../src/search.js';
 import { Learner, writeBoard, readInputs, REC } from '../src/learn.js';
-import { sampleBoards, orderOf } from '../src/samples.js';
+import { orderOf } from '../src/samples.js';
 import { $, el, pct, big, short, heat, lineChart } from './view.js';
 
 const D = JSON.parse($('#data').textContent), STAGES = D.stages, LAST = STAGES.length - 1, KEY = 'chessbotlab.v1';
@@ -12,7 +12,7 @@ const LEVELS = { quick: ['Quick look', { depth: D.depth }], normal: ['Think a mo
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- the nets
-const boards = sampleBoards(60);
+const boards = D.positions.filter((_, i) => i % 2 === 0).map(f => new Board(f));
 const nets = new Map();
 function netOf(stage) {
   if (!nets.has(stage)) { const s = atob(STAGES[stage].net), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); nets.set(stage, { net: Net.unpack(a), bytes: a }); }
@@ -182,7 +182,7 @@ function drawTools() {
   $('#tools').replaceChildren(
     ...(G.watch ? [el('button', { class: 'btn main', onclick: () => { paused = !paused; drawTools(); refresh(); } }, paused ? 'Carry on' : 'Pause'), el('button', { class: 'btn', onclick: () => { newGame(); drawTools(); drawStage(); } }, 'Stop watching')]
       : [el('button', { class: 'btn main', onclick: () => newGame(0) }, 'New game as White'), el('button', { class: 'btn', onclick: () => newGame(1) }, 'As Black')]),
-    el('button', { class: 'btn', onclick: undo }, 'Undo'), el('button', { class: 'btn', onclick: () => { flip = !flip; for (const [s, p] of pieces) put(p, s); setBar(white); drawBoard(); drawArrow(); } }, 'Flip'), lv);
+    el('button', { class: 'btn', onclick: undo }, 'Undo'), el('button', { class: 'btn', onclick: () => { flip = !flip; for (const [s, p] of pieces) put(p, s); setBar(white); drawBoard(); drawCells(); drawArrow(); } }, 'Flip'), lv);
 }
 function record(gen, foe) { const m = D.matches.find(m => m.a === 'gen' + gen && m.b === foe); return m && { score: m.wins + m.draws / 2, ...m }; }
 function drawStage() {
@@ -200,17 +200,17 @@ function setStage(i, quiet) {
 }
 
 // ---------------------------------------------------------------- strength over training
-const logx = s => Math.log10(s + 60000);
+const niceTicks = (max, n) => { const raw = max / n, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find(k => k * p >= raw) * p, out = []; for (let v = 0; v <= max; v += step) out.push(v); return out; };
 function drawTimeline() {
   const box = $('#timeline'), W = Math.max(300, box.clientWidth), H = W < 560 ? 250 : 270, L = 46, R = W < 560 ? 14 : 170, T = 20, B = 42;
   const all = [...STAGES.flatMap(s => [s.low, s.high]), ...D.yard.map(y => y.rating)], lo = Math.floor(Math.min(...all) / 200) * 200, hi = Math.ceil((Math.max(...all) + 20) / 200) * 200;
-  const X = s => L + 14 + (logx(s) - logx(0)) / (logx(STAGES[LAST].seen) - logx(0)) * (W - L - R - 28), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const X = s => L + 14 + s / STAGES[LAST].seen * (W - L - R - 28), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
   const svg = el('s:svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'radiogroup', 'aria-label': 'Stage of training to play' }), step = hi - lo > 1600 ? 400 : 200;
   for (let v = lo; v <= hi; v += step) svg.append(el('s:line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'grid' }), el('s:text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'tick' }, String(v)));
   const names = { random: 'Random moves', material: 'Only counts pieces', handwritten: 'My hand-written rules' }, ys = D.yard.map(y => ({ ...y, at: Y(y.rating) })).sort((a, b) => a.at - b.at);
   for (let i = 1; i < ys.length; i++) ys[i].ty = Math.max(ys[i].at, (ys[i - 1].ty ?? ys[i - 1].at) + 16);
   for (const y of ys) svg.append(el('s:line', { x1: L, x2: W - R, y1: y.at, y2: y.at, class: 'yard' }), W < 560 ? el('s:text', y.name === 'random' ? { x: W - R - 2, y: y.at - 5, 'text-anchor': 'end' } : { x: L + 4, y: y.at + (y.name === 'material' ? 15 : -6) }, names[y.name]) : el('s:text', { x: W - R + 8, y: (y.ty ?? y.at) + 4 }, names[y.name]));
-  let used = -99; for (const v of [0, 1e5, 3e5, 1e6, 3e6, 1e7, 3e7]) { const x = X(v); if (x > W - R || x - used < 46) continue; used = x; svg.append(el('s:text', { x, y: H - 22, 'text-anchor': 'middle', class: 'tick' }, v ? short(v) : 'none')); }
+  let used = -99; for (const v of niceTicks(STAGES[LAST].seen, 6)) { const x = X(v); if (x > W - R || x - used < 46) continue; used = x; svg.append(el('s:text', { x, y: H - 22, 'text-anchor': 'middle', class: 'tick' }, v ? short(v) : 'none')); }
   svg.append(el('s:text', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle' }, 'Practice positions so far'));
   svg.append(el('s:path', { d: 'M' + STAGES.map(s => `${X(s.seen).toFixed(1)} ${Y(s.rating).toFixed(1)}`).join('L'), fill: 'none', stroke: '#d3394a', 'stroke-width': 2, opacity: .7 }));
   STAGES.forEach((s, i) => svg.append(el('s:g', { class: 'pt' + (i === G.stage ? ' on' : ''), role: 'radio', 'aria-checked': i === G.stage, tabindex: i === G.stage ? 0 : -1, 'aria-label': `Stage ${i + 1}, strength ${s.rating}`, onclick: () => { setStage(i); $('.pt.on').focus({ preventScroll: true }); } },
@@ -225,18 +225,77 @@ const evals = new Map(); const evalOf = i => { if (!evals.has(i)) { if (evals.si
 let cell = -1, kind = 2, foe = 0, film = 0, filmAt = -1;
 const shown = () => filmAt >= 0 ? filmAt : G.stage;
 function drawInside() { drawCells(); drawMap(); }
-const CELL = 19, cellXY = j => [j < 128 ? (j & 15) * CELL + 6 : (j & 15) * CELL + 330, ((j & 127) >> 4) * CELL + 34];
-function drawCells() {
-  const c = $('#cells').getContext('2d'), st = G.stage, net = netOf(st).net, ev = evalOf(st); ev.reset(b); const h = ev.hidden(b), raw = ev.raw(b), push = h.map((v, j) => v * net.w2[j]), top = Math.max(1e-6, ...push.map(Math.abs));
-  c.clearRect(0, 0, 640, 196); c.font = '600 15px Inter'; c.fillStyle = '#cfbdbb'; c.fillText(`Seen by ${SIDE[b.side]}, to move`, 6, 20); c.fillText(`Seen by ${SIDE[b.side ^ 1]}`, 330, 20);
-  push.forEach((v, j) => { const [x, y] = cellXY(j); c.fillStyle = heat(v / top); c.beginPath(); c.roundRect(x, y, CELL - 3, CELL - 3, 4); c.fill(); if (j === cell) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke(); } });
-  const on = b.count[0] + b.count[1], awake = h.reduce((n, v) => n + (v > 0), 0); $('#seeCount').textContent = `Right now ${on} are on and ${768 - on} are off.`;
-  $('#opinion').textContent = `First impression: ${pct(chance(raw * 400))} for ${SIDE[b.side]}, before looking ahead.`;
-  $('#cellsCap').textContent = cell < 0 ? `${awake} of 256 are awake. Blue ones argue for the side to move, red ones against. Pick one to see what it looks for.` : `Number ${(cell & 127) + 1}, ${cell < 128 ? 'seen by the side to move' : 'seen by the other side'}: it's at ${h[cell].toFixed(2)}, and moves the opinion ${push[cell] >= 0 ? 'up' : 'down'} by ${Math.abs(push[cell]).toFixed(2)}. Its map is below.`;
+// The network drawn whole: pieces on the left (or top), 256 hidden numbers in the middle, the verdict at the end.
+const cv = $('#cells'), sprites = Object.fromEntries(Object.entries(D.art).map(([k, v]) => { const i = new Image(); i.onload = () => { flow.dirty = true; }; i.src = v; return [k, i]; }));
+const flow = { piece: -1, links: [], dirty: true, seen: false };
+function layout() {
+  const W = Math.max(280, cv.parentElement.clientWidth), wide = W > 760, S = wide ? Math.min(330, W * .29) : Math.min(330, W - 40);
+  const H = wide ? S + 40 : S * 2 + 190, gap = wide ? (W - S * 2 - 140) / 2 : 0;
+  const A = wide ? [0, 34] : [(W - S) / 2, 28], B2 = wide ? [S + gap, 34] : [(W - S) / 2, S + 84], C = wide ? [W - 140, 34] : [(W - S) / 2, S * 2 + 118];
+  return { W, H, S, wide, A, B: B2, C, c: S / 16, q: S / 8 };
 }
-function pickCell(j) { cell = j; drawInside(); $('#whole').hidden = cell < 0; }
-$('#cells').addEventListener('click', e => { const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) * 640 / r.width, y = (e.clientY - r.top) * 640 / r.width; for (let j = 0; j < 256; j++) { const [a, z] = cellXY(j); if (x >= a - 2 && x < a + CELL - 2 && y >= z - 2 && y < z + CELL - 2) return pickCell(j === cell ? -1 : j); } });
-$('#cells').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 16, ArrowUp: -16 }[e.key]; if (e.key === 'Escape') return pickCell(-1); if (!d) return; e.preventDefault(); pickCell(cell < 0 ? 0 : (cell + d + 256) % 256); });
+let L = layout();
+const cellXY = j => { const r = (j >> 4) + (j >= 128 ? .35 : 0), k = (L.S / 16.35); return [L.B[0] + (j & 15) * L.c, L.B[1] + r * k, k]; };
+const gauge = () => L.wide ? { x: L.C[0] + 20, y: L.C[1], w: 34, h: L.S } : { x: L.C[0], y: L.C[1] + 4, w: L.S, h: 30 };
+/** How much worse would the side that owns this piece think it's doing without it? */
+function worthNow(ev, s) {
+  const p = b.sq[s], { w1, h } = netOf(G.stage).net, base = chance(ev.raw(b) * 400), add = k => { for (let v = 0; v < 2; v++) { const w = inputOf(p, s, v) * h; for (let j = 0; j < h; j++) ev.acc[v * h + j] += k * w1[w + j]; } };
+  add(-1); const gone = chance(ev.raw(b) * 400); add(1); return (p >> 3) === b.side ? base - gone : gone - base;
+}
+function drawCells() {
+  const st = G.stage, net = netOf(st).net, ev = evalOf(st), h = net.h; ev.reset(b);
+  const hid = ev.hidden(b), raw = ev.raw(b), push = hid.map((v, j) => v * net.w2[j]), top = Math.max(1e-6, ...push.map(Math.abs));
+  Object.assign(flow, { hid, push, top, raw, dirty: true });
+  if (flow.piece >= 0 && !b.sq[flow.piece]) flow.piece = -1;
+  // The strongest connections that are really carrying something at this moment
+  const links = [];
+  for (let s = 0; s < 128; s++) { if (s & 0x88 || !b.sq[s] || (flow.piece >= 0 && s !== flow.piece)) continue;
+    const mine = [];
+    for (let j = 0; j < h * 2; j++) { if (hid[j] <= 0 || hid[j] >= 1 || (cell >= 0 && j !== cell)) continue; const w = net.w1[inputOf(b.sq[s], s, j < h ? b.side : b.side ^ 1) * h + (j % h)] * net.w2[j]; mine.push({ s, j, w }); }
+    mine.sort((x, y) => Math.abs(y.w) - Math.abs(x.w)); links.push(...mine.slice(0, flow.piece >= 0 ? 24 : cell >= 0 ? 1 : 2)); }
+  flow.links = links; flow.max = Math.max(1e-6, ...links.map(l => Math.abs(l.w)));
+  flow.out = [...push.keys()].filter(j => cell < 0 || j === cell).sort((x, y) => Math.abs(push[y]) - Math.abs(push[x])).slice(0, 26);
+  const on = b.count[0] + b.count[1], awake = hid.reduce((n, v) => n + (v > 0), 0); $('#seeCount').textContent = `Right now ${on} are on and ${768 - on} are off.`;
+  $('#cellsCap').textContent = flow.piece >= 0 ? (() => { const p = b.sq[flow.piece], w = worthNow(ev, flow.piece), nm = `The ${SIDE[p >> 3].toLowerCase()} ${KINDS[p & 7]} on ${sqName(flow.piece)}`; return (p & 7) === 6 ? `${nm} can't be taken away, but where it stands still counts. These are its strongest pushes.` : `${nm}: without it, ${SIDE[p >> 3]} would expect ${Math.abs(w * 100).toFixed(1)} points ${w >= 0 ? 'less' : 'more'} out of 100.`; })()
+    : cell >= 0 ? `Hidden number ${(cell & 127) + 1}, from ${SIDE[cell < 128 ? b.side : b.side ^ 1]}'s side: it's at ${hid[cell].toFixed(2)} and moves the opinion ${push[cell] >= 0 ? 'up' : 'down'} by ${Math.abs(push[cell]).toFixed(2)}. Its map is below.`
+      : `${awake} of 256 hidden numbers are awake. Blue argues for ${SIDE[b.side]}, red against. This is its first impression, before looking ahead. Tap a piece or a hidden number to follow it.`;
+  paintFlow(0);
+}
+function paintFlow(t) {
+  const d = Math.min(2, devicePixelRatio || 1); if (cv.width !== Math.round(L.W * d) || cv.height !== Math.round(L.H * d)) { cv.width = Math.round(L.W * d); cv.height = Math.round(L.H * d); cv.style.width = L.W + 'px'; }
+  const c = cv.getContext('2d'), { A, q, S, wide } = L; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, L.W, L.H); c.lineCap = 'round';
+  
+  c.save(); c.beginPath(); c.roundRect(A[0], A[1], S, S, 14); c.clip();
+  for (let i = 0; i < 64; i++) { const x = i & 7, y = i >> 3; c.fillStyle = (x + y) % 2 ? '#3d1a20' : '#59303a'; c.fillRect(A[0] + x * q, A[1] + y * q, q, q); } c.restore();
+  const mid = s => { const [x, y] = view(s); return [A[0] + (x + .5) * q, A[1] + (y + .5) * q]; }, g = gauge(), p = chance(flow.raw * 400);
+  const end = wide ? [g.x, g.y + g.h * (1 - p)] : [g.x + g.w * p, g.y];
+  const curve = (a, z, col, w, al, k) => {
+    const h1 = wide ? [a[0] + (z[0] - a[0]) * .5, a[1]] : [a[0], a[1] + (z[1] - a[1]) * .5], h2 = wide ? [a[0] + (z[0] - a[0]) * .5, z[1]] : [z[0], a[1] + (z[1] - a[1]) * .5];
+    c.globalAlpha = al; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(...a); c.bezierCurveTo(...h1, ...h2, ...z); c.stroke();
+    if (t) { const u = (t / 1900 + k * .618) % 1, v = 1 - u, at = i => v * v * v * a[i] + 3 * v * v * u * h1[i] + 3 * v * u * u * h2[i] + u * u * u * z[i]; c.globalAlpha = Math.min(1, al * 2) * Math.sin(u * Math.PI); c.fillStyle = col; c.beginPath(); c.arc(at(0), at(1), 1.4 + w, 0, 7); c.fill(); }
+    c.globalAlpha = 1;
+  };
+  const cc = j => { const [x, y, k] = cellXY(j); return [x + L.c / 2 - 1, y + k / 2 - 1]; }, blue = '#5cb8f0', red = '#ff5562';
+  flow.links.forEach((l, i) => { const v = Math.abs(l.w) / flow.max; curve(mid(l.s), cc(l.j), l.w > 0 ? blue : red, .5 + v * 1.6, .12 + v * .5, i); });
+  flow.out.forEach((j, i) => { const v = Math.abs(flow.push[j]) / flow.top; if (v > .02) curve(cc(j), end, flow.push[j] > 0 ? blue : red, .5 + v * 2, .1 + v * .5, i + 7); });
+  for (let s = 0; s < 128; s++) if (!(s & 0x88) && b.sq[s]) { const [x, y] = mid(s), im = sprites[`${KINDS[b.sq[s] & 7]}-${b.sq[s] >> 3 ? 'black' : 'white'}`]; if (s === flow.piece) { c.fillStyle = '#f6b740aa'; c.fillRect(x - q / 2, y - q / 2, q, q); } c.globalAlpha = flow.piece >= 0 && s !== flow.piece ? .45 : 1; if (im.complete) c.drawImage(im, x - q / 2, y - q / 2, q, q); c.globalAlpha = 1; }
+  c.font = '600 14px Inter, sans-serif'; c.fillStyle = '#e2d2cf'; c.strokeStyle = '#1b0d11'; c.lineWidth = 6; c.lineJoin = 'round';
+  for (const [t2, x, y] of [['Your board', A[0], A[1] - 12], ['256 hidden numbers', L.B[0], L.B[1] - 12], ['Its opinion', wide ? L.C[0] + 6 : L.C[0], L.C[1] - (wide ? 12 : 8)]]) { c.strokeText(t2, x, y); c.fillText(t2, x, y); }
+  flow.push.forEach((v, j) => { const [x, y, k] = cellXY(j); c.fillStyle = '#160b0e'; c.beginPath(); c.roundRect(x - 1, y - 1, L.c, k, 4); c.fill(); c.fillStyle = heat(v / flow.top); c.beginPath(); c.roundRect(x, y, L.c - 2.5, k - 2.5, 3.5); c.fill(); if (j === cell) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke(); } });
+  c.fillStyle = '#2a171c'; c.beginPath(); c.roundRect(g.x, g.y, g.w, g.h, 15); c.fill(); c.save(); c.clip(); const gr = wide ? c.createLinearGradient(0, g.y, 0, g.y + g.h) : c.createLinearGradient(g.x + g.w, 0, g.x, 0); gr.addColorStop(0, '#ff6f7a'); gr.addColorStop(1, '#8a1426'); c.fillStyle = gr; wide ? c.fillRect(g.x, g.y + g.h * (1 - p), g.w, g.h) : c.fillRect(g.x, g.y, g.w * p, g.h); c.fillStyle = '#ffffff70'; wide ? c.fillRect(g.x, g.y + g.h / 2 - 1, g.w, 2) : c.fillRect(g.x + g.w / 2 - 1, g.y, 2, g.h); c.restore();
+  c.fillStyle = '#f8efec'; c.font = '700 20px Unbounded, Inter, sans-serif'; c.fillText(pct(p), wide ? g.x + g.w + 7 : g.x, wide ? Math.max(g.y + 18, Math.min(g.y + g.h - 24, end[1] + 5)) : g.y + g.h + 26); c.font = '500 13px Inter, sans-serif'; c.fillStyle = '#cfbdbb'; c.fillText('for ' + SIDE[b.side], wide ? g.x + g.w + 7 : g.x + 74, wide ? Math.max(g.y + 38, Math.min(g.y + g.h - 5, end[1] + 25)) : g.y + g.h + 25);
+}
+// The moving dots only run while the picture is on screen, at about 30 frames a second.
+let flowTick = 0; new IntersectionObserver(([e]) => { flow.seen = e.isIntersecting; if (flow.seen && !flowTick) flowTick = requestAnimationFrame(runFlow); }).observe(cv);
+let flowLast = 0; function runFlow(t) { if (!flow.seen || document.hidden) { flowTick = 0; return; } flowTick = requestAnimationFrame(runFlow); if (t - flowLast < 30 || (calmMotion && !flow.dirty)) return; flowLast = t; flow.dirty = false; paintFlow(calmMotion ? 0 : t); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && flow.seen && !flowTick) flowTick = requestAnimationFrame(runFlow); });
+function pickCell(j) { cell = j; flow.piece = -1; drawInside(); $('#whole').hidden = cell < 0; }
+cv.addEventListener('click', e => {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, bx = Math.floor((x - L.A[0]) / L.q), by = Math.floor((y - L.A[1]) / L.q);
+  if (bx >= 0 && by >= 0 && bx < 8 && by < 8) { const s = sqAt(by * 8 + bx); flow.piece = b.sq[s] && s !== flow.piece ? s : -1; cell = -1; $('#whole').hidden = true; drawInside(); return; }
+  for (let j = 0; j < 256; j++) { const [a, z, k] = cellXY(j); if (x >= a - 1 && x < a + L.c - 1 && y >= z - 1 && y < z + k - 1) return pickCell(j === cell ? -1 : j); }
+});
+cv.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 16, ArrowUp: -16 }[e.key]; if (e.key === 'Escape') return pickCell(-1); if (!d) return; e.preventDefault(); pickCell(cell < 0 ? 0 : (cell + d + 256) % 256); });
 
 const masks = new Map();   // how often each hidden number is awake over the sample positions
 function maskOf(st) { if (!masks.has(st)) { const ev = evalOf(st), m = new Float32Array(256); for (const x of boards) { ev.reset(x); ev.hidden(x).forEach((v, j) => { m[j] += (v > 0 && v < 1) / boards.length; }); } masks.set(st, m); } return masks.get(st); }
@@ -254,6 +313,7 @@ function drawMap() {
   let top = 1e-6; (cell < 0 ? ref : m).forEach((v, q) => { if (usable(kind, q)) top = Math.max(top, Math.abs(v - (cell < 0 ? ra : 0))); });
   c.clearRect(0, 0, 512, 512); let best = -1, worst = -1; const rel = q => m[q] - (cell < 0 ? avg : 0);
   for (let q = 0; q < 64; q++) { const x = (q & 7) * 64, y = (7 - (q >> 3)) * 64, ok = usable(kind, q); c.fillStyle = ok ? heat(rel(q) / top) : '#140b0e'; c.beginPath(); c.roundRect(x + 2, y + 2, 60, 60, 10); c.fill(); if (ok) { if (best < 0 || m[q] > m[best]) best = q; if (worst < 0 || m[q] < m[worst]) worst = q; } }
+  const im = sprites[`${KINDS[kind]}-${foe ? 'black' : 'white'}`]; if (cell < 0 && im.complete) c.drawImage(im, (best & 7) * 64 + 4, (7 - (best >> 3)) * 64 + 4, 56, 56);
   c.font = '600 14px Inter'; c.fillStyle = '#ffffffb0'; for (let i = 0; i < 8; i++) { c.fillText('abcdefgh'[i], i * 64 + 48, 504); c.fillText(String(i + 1), 9, (7 - i) * 64 + 22); }
   const nm = q => 'abcdefgh'[q & 7] + ((q >> 3) + 1), what = `${foe ? 'an enemy' : 'its own'} ${KINDS[kind]}`;
   const text = cell < 0 ? `Stage ${st + 1}, whole brain. For ${what}, the best square is ${nm(best)} and the worst is ${nm(worst)}.${kind < 6 ? ` On average the piece is worth ${avg >= 0 ? '+' : '−'}${Math.abs(avg / PAWN).toFixed(1)} of a finished pawn.` : ''}` : `Stage ${st + 1}, hidden number ${(cell & 127) + 1} alone. How ${what} on each square pushes the opinion through this one number.`;
@@ -293,8 +353,8 @@ $('#teach').replaceChildren(...[[1, 'White won'], [.5, 'Draw'], [0, 'Black won']
 // ---------------------------------------------------------------- charts from the training log
 const PAWN = Math.max(0.02, D.log.at(-1).values[0]), final = D.log.at(-1);
 function drawCharts() {
-  const xs = [[1e5, '100k'], [3e5, '300k'], [1e6, '1M'], [3e6, '3M'], [1e7, '10M'], [3e7, '30M']], colors = ['#f0525c', '#3a93cf', '#c08312', '#9a6ff0', '#1f9e78'], hi = Math.ceil(Math.max(...D.log.flatMap(l => l.values)) / PAWN / 2) * 2, step = hi > 12 ? 4 : 2;
-  const common = { x: v => Math.log10(v), xTicks: xs, xLabel: 'Practice positions so far', mark: STAGES[G.stage].seen || undefined, height: 290 };
+  const xs = niceTicks(D.log.at(-1).seen, 5).map(v => [v, short(v)]), colors = ['#f0525c', '#3a93cf', '#c08312', '#9a6ff0', '#1f9e78'], hi = Math.ceil(Math.max(...D.log.flatMap(l => l.values)) / PAWN / 2) * 2, step = hi > 12 ? 4 : 2;
+  const common = { x: v => v, xTicks: xs, xLabel: 'Practice positions so far', mark: STAGES[G.stage].seen || undefined, height: 290 };
   const vt = []; for (let v = 0; v < hi + step; v += step) vt.push(v);
   lineChart($('#values'), { ...common, label: 'Value of each piece during training', yTicks: vt, yFmt: (v, full) => full ? v.toFixed(1) : v, lines: [4, 3, 2, 1, 0].map(i => ({ name: KINDS[i + 1][0].toUpperCase() + KINDS[i + 1].slice(1), color: colors[i], pts: D.log.map(l => [l.seen, l.values[i] / PAWN]) })) });
   const all = D.log.flatMap(l => [l.train, l.held, l.base]), a = Math.floor(Math.min(...all) * 20) / 20, z = Math.ceil(Math.max(...all) * 20) / 20, lt = []; for (let v = a; v < z + .001; v += .05) lt.push(+v.toFixed(2));
@@ -302,7 +362,7 @@ function drawCharts() {
 }
 function words() {
   const v = final.values.map(x => (x / PAWN).toFixed(1)); $('#valueNote').textContent = `It ended up with pawn 1, knight ${v[1]}, bishop ${v[2]}, rook ${v[3]}, queen ${v[4]}.`;
-  $('#lossNote').textContent = `Lower is better. "Guessing" is the error from always giving the average answer. At the end: ${final.train.toFixed(3)} on studied games, ${final.held.toFixed(3)} on hidden ones, ${final.base.toFixed(3)} for guessing. Both can drift up when its games become closer and harder to call.`;
+  $('#lossNote').textContent = `Lower is better. "Guessing" is the error from always giving the average answer. At the end: ${final.train.toFixed(3)} on studied games, ${final.held.toFixed(3)} on hidden ones, ${final.base.toFixed(3)} for guessing. The bend near 2 million is a mistake I fixed: it was studying games from before it could play. Forgetting those and learning only from recent ones made it improve much faster.`;
   const first = STAGES[0], last = STAGES[LAST]; $('#tagline').textContent = `A small neural network that taught itself chess in ${last.minutes >= 100 ? (last.minutes / 60).toFixed(1) + ' hours' : last.minutes + ' minutes'} on one laptop. Play it at any age.`;
   $('#honest').textContent = `Strength numbers come from ${(D.matches.reduce((n, m) => n + m.games, 0)).toLocaleString('en')} games at a fixed ${D.depth} moves of looking ahead, from varied openings played once with each colour. They only compare players on this page. They are not chess.com or FIDE ratings, and nobody has measured it against people. The piece-counting bot is set to 1000.`;
   const nm = n => n.startsWith('gen') ? `Stage ${STAGES.findIndex(s => 'gen' + s.gen === n) + 1}` : { random: 'Random moves', material: 'Only counts pieces', handwritten: 'Hand-written rules' }[n];
@@ -312,7 +372,7 @@ function words() {
 }
 
 $('#hints').onchange = e => { G.hints = e.target.checked; lastThought = null; refresh(); };
-let wide = innerWidth; addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; drawTimeline(); drawCharts(); drawLesson(); });
+let wide = innerWidth; addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; L = layout(); drawTimeline(); drawCharts(); drawLesson(); drawCells(); });
 flip = G.side === 1; words(); setStage(G.stage, true); rebuild(); drawCharts();
 document.fonts?.ready.then(drawInside);
 window.lab = { G, b, state: () => ({ over, busy, legal, stage: G.stage, fen: b.fen() }) };

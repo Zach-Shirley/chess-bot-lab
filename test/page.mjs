@@ -14,7 +14,7 @@ const mine = p => p.waitForFunction(() => !lab.state().busy && (lab.state().over
   await sq(p, 'e4').click(); await mine(p); ok('click a move, bot answers', await plies(p) === 2);
   const a = await sq(p, 'g1').boundingBox(), z = await sq(p, 'f3').boundingBox(), mid = r => [r.x + r.width / 2, r.y + r.height / 2];
   await p.mouse.move(...mid(a)); await p.mouse.down(); await p.mouse.move(...mid(z), { steps: 6 }); await p.mouse.up(); await mine(p); ok('drag a move, bot answers', await plies(p) === 4);
-  ok('drawn pieces match the board', await p.evaluate(() => { const c = lab.b.count; return document.querySelectorAll('.pc').length === c[0] + c[1]; }));
+  await p.waitForTimeout(300); ok('drawn pieces match the board', await p.evaluate(() => { const c = lab.b.count; return document.querySelectorAll('.pc').length === c[0] + c[1]; }));
   await p.click('text=Undo'); await p.waitForTimeout(100); ok('undo takes back both moves', await plies(p) === 2);
   await p.locator('#hintBox').click(); await p.waitForSelector('.arrow', { timeout: 5000 }); ok('ideas for my move, with an arrow', (await p.locator('#ideas li').count()) === 5);
   await p.reload(); await p.waitForFunction(() => window.lab); ok('a reload keeps the game', await plies(p) === 2);
@@ -28,7 +28,9 @@ const mine = p => p.waitForFunction(() => !lab.state().busy && (lab.state().over
   // switch stage while it's thinking
   await p.selectOption('#tools select', 'deep'); await sq(p, 'd2').click(); await sq(p, 'd4').click(); await p.click('text=Stronger'); await mine(p); ok('changing stage mid-thought still gets one answer', await plies(p) === 4); await p.selectOption('#tools select', 'quick');
   // inside the net
-  const c = await p.locator('#cells').boundingBox(); await p.locator('#cells').scrollIntoViewIfNeeded(); await p.locator('#cells').click({ position: { x: c.width * .1, y: c.height * .4 } }); ok('pick one hidden number', /Number \d+/.test(await p.textContent('#cellsCap'))); await p.click('text=Back to the whole brain');
+  await p.locator('#cells').focus(); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowDown'); ok('pick a hidden number by keyboard', /Hidden number 17,/.test(await p.textContent('#cellsCap')));
+  await p.locator('#cells').click({ position: { x: 20, y: 50 } }); ok('tap a piece to see what it is worth', /on a8: without it, Black would expect/.test(await p.textContent('#cellsCap')));
+  const c = await p.locator('#cells').boundingBox(); await p.locator('#cells').click({ position: { x: c.width / 2 - 30, y: 80 } }); ok('tap a hidden number', /Hidden number \d+/.test(await p.textContent('#cellsCap'))); await p.click('text=Back to the whole brain');
   await p.click('#pieces >> text=Queen'); ok('map changes piece', /queen/.test(await p.textContent('#mapCap')));
   await p.click('#film'); await p.waitForTimeout(700); ok('training film runs', /Stage [12],/.test(await p.textContent('#mapCap'))); await p.click('#film');
   const before = await p.textContent('#lessonChart .name'); await p.click('text=Black won'); const l1 = await p.textContent('#lesson'); await p.click('text=20 more'); const l2 = await p.textContent('#lesson'), g = s => s.match(/from (\S+) to (\S+?)\./).slice(1).map(x => parseInt(x.replace(/[<>]/, '')));

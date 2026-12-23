@@ -46,11 +46,11 @@
 <section id="learn" aria-label="How it learns">
   <div class="intro"><h2>How it learns</h2><p>Nobody told this bot what a queen is worth, or that the centre matters. It got the rules, random numbers for a brain, and time to play itself. Everything below is live: it uses the stage you picked and the position on your board.</p></div>
 
-  <article class="card step">
-    <div class="words"><h3>It sees switches</h3><p>The board becomes 768 on/off switches, one for each kind of piece on each square, yours or the opponent's. <span id="seeCount"></span></p>
-    <p>Each switch that's on adds its own set of weights into 128 hidden numbers. This is done twice: from the side to move, and from the other side.</p>
-    <p>A weighted sum of those 256 numbers gives one opinion: how much of the point the side to move should expect.</p><p class="big" id="opinion"></p></div>
-    <div class="fig"><canvas id="cells" width="640" height="196" tabindex="0" role="application" aria-label="Hidden numbers. Use the arrow keys to pick one."></canvas><p class="cap" id="cellsCap"></p></div>
+  <article class="card wide">
+    <div class="words"><h3>From a board to an opinion</h3>
+    <p>The board becomes 768 on/off switches, one for each kind of piece on each square. <span id="seeCount"></span> Each one that's on pushes some of 256 hidden numbers up and others down, and those add up to one opinion: how much of the point the side to move should expect.</p></div>
+    <div class="fig"><canvas id="cells" tabindex="0" role="application" aria-label="The live network. Arrow keys pick a hidden number, Escape clears it."></canvas></div>
+    <p class="cap" id="cellsCap" aria-live="polite"></p>
   </article>
 
   <article class="card step flip">

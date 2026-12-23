@@ -30,7 +30,7 @@ const stages = ratings.table.filter(t => t.name.startsWith('gen')).map(t => +t.n
 });
 const r4 = x => Math.round(x * 1e4) / 1e4;
 const data = {
-  stages, depth: ratings.depth, matches: ratings.matches,
+  stages, positions: JSON.parse(read('results/positions.json')), depth: ratings.depth, matches: ratings.matches,
   yard: ['random', 'material', 'handwritten'].map(n => rated[n]).filter(Boolean),
   log: log.map(l => ({ gen: l.gen, seen: l.seen, train: r4(l.train), held: r4(l.held), base: r4(l.base), values: l.values.map(r4), decisive: r4(l.decisive), plies: Math.round(l.plies) })),
 };

@@ -1,0 +1,99 @@
+# Chess Bot Lab
+
+A small neural network that taught itself chess on one laptop, and a page where you can play it at every stage of its training.
+
+**To open it:** double-click `Chess Bot Lab.html`. It needs no internet and no install.
+
+It was given the rules, random numbers for a brain, and time to play against itself. Nobody told it what a queen is worth, and it never saw a human game or another chess engine's opinion.
+
+## What you can do on the page
+
+- **Play any stage**, from "random numbers" to the strongest. Tap, drag, or use the arrow keys and Enter.
+- **See what it's thinking:** its five best ideas, how it expects each to go, and how many positions it looked at.
+- **Watch two stages play** each other.
+- **How it learns:** live pictures of the real network, using your own board. Follow one piece through it, look at its map of good and bad squares, or teach a copy of it one lesson at a time.
+
+## Results
+
+RESULTS
+
+## How it works
+
+1. **The rules** (`src/board.js`). Every legal move, plus draws. Checked against published move counts for six positions, over 40 million positions in all.
+2. **The network** (`src/net.js`). 768 on/off inputs (6 kinds of piece x yours or theirs x 64 squares) feed 128 hidden numbers, worked out once from each player's side. Those 256 feed one output between 0 (losing) and 1 (winning). That's 98,689 weights in total.
+3. **Looking ahead** (`src/search.js`). Ordinary alpha-beta search: try a move, try the replies, and ask the network about the positions at the end. This part is hand-written, not learned.
+4. **Learning** (`src/learn.js`, `train/`). Over and over:
+   - It plays about 900 games against itself, two at a time.
+   - Each calm position gets a target: mostly how the game ended, blended with what it thought a few moves later.
+   - It compares its guess with the target and nudges every weight involved, a tiny bit, towards the target.
+   - The new version replaces the old one and the next round starts.
+
+The training code uses no machine-learning library. The slopes it learns from are checked against slopes measured by wiggling each weight (`npm test`; the worst difference is about 0.00000005).
+
+### Words you'll meet elsewhere
+
+| Here | The usual name |
+|---|---|
+| Nudging weights to shrink the error | Gradient descent |
+| Working out who to blame for the error | Backpropagation |
+| The error number | Loss (cross-entropy) |
+| Hidden games | Held-out or validation set |
+| Memorising instead of learning | Overfitting |
+| Blending in what it thought later | Temporal-difference learning |
+| Rounds | Generations |
+
+## What went wrong first
+
+For its first 13 rounds it remembered the last 12 rounds of games, which sounds sensible. By round 11 it still lost all 40 test games to a bot that only counts pieces.
+
+I first guessed it was memorising. That was mostly wrong. The useful test was fitting a five-number piece count to the same games: it predicted the results slightly better than the whole network did. So the games held the lesson and the network was missing it. The cause was stale memories: most of what it studied came from before it knew what a queen was for.
+
+From round 14 it remembers only recent games, plays smaller rounds, and shares each lesson about a piece across all 64 squares. Five rounds later it scored 44% against the same bot. You can see the bend in the charts.
+
+## Train it for longer
+
+You need [Node.js](https://nodejs.org) (built with version 24). Nothing else to install.
+
+```powershell
+.\train\overnight.ps1 -Until 07:00
+```
+
+If Windows refuses to run scripts, use this instead:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File train\overnight.ps1 -Until 07:00
+```
+
+It carries on from where it stopped, then plays rating matches and rebuilds the page. The matches start after the time you give and can take an hour or more. It uses two threads at below-normal priority, so the PC stays usable. Keep the PC awake.
+
+- **To stop early:** press Ctrl+C, or make an empty file called `STOP` in this folder. It finishes the round it's on. Delete `STOP` before starting again.
+- **If the PC restarts:** run it again. You lose at most the round it was on.
+- **To start from nothing:** move the `data` folder away first.
+- `data/` holds the unfinished brain and recent games. It isn't in git, so don't delete it if you want to carry on.
+
+The separate steps, if you want them:
+
+| Command | What it does |
+|---|---|
+| `node train/train.js --hours 3` | Train |
+| `node train/rate.js --count 16 --pairs 50` | Play the rating matches |
+| `node train/publish.js` | Copy the rated stages to where the page looks |
+| `node web/build.js` | Rebuild `Chess Bot Lab.html` |
+| `npm test` | Check the rules, the network and the learning |
+| `node test/page.mjs` | Drive the page in a real browser (needs Chrome and a folder with `playwright-core`) |
+
+More hours will help less and less. A bigger hidden layer (`HIDDEN` in `src/net.js`) is the next thing to try, and means starting again.
+
+## Honest limits
+
+- The strength numbers only compare players on this page. They are not chess.com or FIDE ratings.
+- The method of looking ahead, the network's size and the training recipe were chosen by hand. The opinions about chess were learned.
+- Positions are also studied as mirror images (left and right swapped). That's a small hint a person chose to give it.
+- It has no opening book and no endgame tables, so it can struggle to finish a won endgame.
+- In the first few moves the page picks at random between moves the bot likes about equally, so games differ.
+
+## Credits
+
+Built by Zach with Claude (Anthropic). The piece art comes from his own Chess Starter project. Fonts: Inter and Unbounded, both under the SIL Open Font License. Move counts used for checking: Chess Programming Wiki, "Perft Results".
+
+All rights reserved.
