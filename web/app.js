@@ -155,6 +155,7 @@ function drawArrow() {
 // ---------------------------------------------------------------- panels
 let white = 0.5;
 function setBar(w) { if (over) w = over.winner < 0 ? .5 : over.winner ? 0 : 1; white = w; const e = $('#bar'); e.classList.toggle('flip', flip); $('i', e).style.height = Math.max(2, Math.min(98, w * 100)) + '%'; e.setAttribute('aria-label', `The bot gives White ${pct(w)} of the point`); drawWho(); }
+const signed = n => n > 0 ? '+' + n : n < 0 ? '−' + -n : '0';
 const stageName = i => `Stage ${i + 1}`;
 function drawWho() {
   const top = flip ? 0 : 1; for (const [id, c] of [['#whoTop', top], ['#whoBottom', top ^ 1]]) {
@@ -191,7 +192,7 @@ function drawStage() {
   let line = s.gen ? `After ${big(s.games)} games against itself and ${s.minutes < 1 ? 'under a minute' : s.minutes === 1 ? 'a minute' : s.minutes + ' minutes'} of training. ` : 'Untrained: its brain is random numbers. ';
   if (r && r.score / r.games < .9) line += `It scored ${pct(r.score / r.games)} against random moves.`; else if (m) line += `It scored ${pct(m.score / m.games)} against a bot that only counts pieces.`;
   const rivals = el('select', { id: 'rival', 'aria-label': 'Which stage it plays' }, STAGES.map((x, i) => i === G.stage ? null : el('option', { value: i, selected: i === Math.max(0, G.stage - 4) || (G.stage === 0 && i === LAST) }, `against stage ${i + 1}`)).filter(Boolean));
-  $('#stageInfo').replaceChildren(el('div', { class: 'stage' }, el('h2', {}, `Stage ${G.stage + 1} of ${STAGES.length}`), el('div', { class: 'num' }, String(s.rating), el('small', {}, 'strength')), el('p', {}, line),
+  $('#stageInfo').replaceChildren(el('div', { class: 'stage' }, el('h2', {}, `Stage ${G.stage + 1} of ${STAGES.length}`), el('div', { class: 'num' }, signed(s.rating), el('small', {}, 'strength')), el('p', {}, line),
     el('div', { class: 'row' }, el('button', { class: 'btn', disabled: G.stage === 0, onclick: () => setStage(G.stage - 1) }, 'Weaker'), el('button', { class: 'btn', disabled: G.stage === LAST, onclick: () => setStage(G.stage + 1) }, 'Stronger'), el('button', { class: 'btn', onclick: () => watch(+$('#rival').value) }, 'Watch it play'), rivals)));
 }
 function watch(rival) { G.moves = []; G.watch = Math.random() < .5 ? [G.stage, rival] : [rival, G.stage]; paused = false; flip = G.watch[0] === rival; sendNet(rival); rebuild(); drawTools(); toast(`Stage ${G.watch[0] + 1} is White, stage ${G.watch[1] + 1} is Black.`); }
@@ -203,19 +204,19 @@ function setStage(i, quiet) {
 // ---------------------------------------------------------------- strength over training
 const niceTicks = (max, n) => { const raw = max / n, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find(k => k * p >= raw) * p, out = []; for (let v = 0; v <= max; v += step) out.push(v); return out; };
 function drawTimeline() {
-  const box = $('#timeline'), W = Math.max(300, box.clientWidth), H = W < 560 ? 250 : 270, L = 46, R = W < 560 ? 14 : 170, T = 20, B = 42;
-  const all = [...STAGES.flatMap(s => [s.low, s.high]), ...D.yard.map(y => y.rating)], lo = Math.floor(Math.min(...all) / 200) * 200, hi = Math.ceil((Math.max(...all) + 20) / 200) * 200;
+  const box = $('#timeline'), W = Math.max(300, box.clientWidth), H = W < 560 ? 270 : 310, L = 46, R = W < 560 ? 14 : 170, T = 20, B = 42;
+  const all = [...STAGES.flatMap(s => [s.low, s.high]), ...D.yard.map(y => y.rating)], span = Math.max(...all) - Math.min(...all), step = span > 1600 ? 500 : 200, lo = Math.floor(Math.min(...all) / step) * step, hi = Math.ceil((Math.max(...all) + 20) / step) * step;
   const X = s => L + 14 + s / STAGES[LAST].seen * (W - L - R - 28), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
-  const svg = el('s:svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'radiogroup', 'aria-label': 'Stage of training to play' }), step = hi - lo > 1600 ? 400 : 200;
-  for (let v = lo; v <= hi; v += step) svg.append(el('s:line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'grid' }), el('s:text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'tick' }, String(v)));
+  const svg = el('s:svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'radiogroup', 'aria-label': 'Stage of training to play' });
+  for (let v = lo; v <= hi; v += step) svg.append(el('s:line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'grid' }), el('s:text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'tick' }, signed(v)));
   const names = { random: 'Random moves', material: 'Only counts pieces', handwritten: 'My hand-written rules' }, ys = D.yard.map(y => ({ ...y, at: Y(y.rating) })).sort((a, b) => a.at - b.at);
   for (let i = 1; i < ys.length; i++) ys[i].ty = Math.max(ys[i].at, (ys[i - 1].ty ?? ys[i - 1].at) + 16);
   for (const y of ys) svg.append(el('s:line', { x1: L, x2: W - R, y1: y.at, y2: y.at, class: 'yard' }), W < 560 ? el('s:text', y.name === 'random' ? { x: W - R - 2, y: y.at - 5, 'text-anchor': 'end' } : { x: L + 4, y: y.at + (y.name === 'material' ? 15 : -6) }, names[y.name]) : el('s:text', { x: W - R + 8, y: (y.ty ?? y.at) + 4 }, names[y.name]));
   let used = -99; for (const v of niceTicks(STAGES[LAST].seen, 6)) { const x = X(v); if (x > W - R || x - used < 46) continue; used = x; svg.append(el('s:text', { x, y: H - 22, 'text-anchor': 'middle', class: 'tick' }, v ? short(v) : 'none')); }
   svg.append(el('s:text', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle' }, 'Practice positions so far'));
   svg.append(el('s:path', { d: 'M' + STAGES.map(s => `${X(s.seen).toFixed(1)} ${Y(s.rating).toFixed(1)}`).join('L'), fill: 'none', stroke: '#d3394a', 'stroke-width': 2, opacity: .7 }));
-  STAGES.forEach((s, i) => svg.append(el('s:g', { class: 'pt' + (i === G.stage ? ' on' : ''), role: 'radio', 'aria-checked': i === G.stage, tabindex: i === G.stage ? 0 : -1, 'aria-label': `Stage ${i + 1}, strength ${s.rating}`, onclick: () => { setStage(i); $('.pt.on').focus({ preventScroll: true }); } },
-    el('s:title', {}, `Stage ${i + 1}: ${s.rating} (95% range ${s.low} to ${s.high}), ${big(s.seen)} positions`),
+  STAGES.forEach((s, i) => svg.append(el('s:g', { class: 'pt' + (i === G.stage ? ' on' : ''), role: 'radio', 'aria-checked': i === G.stage, tabindex: i === G.stage ? 0 : -1, 'aria-label': `Stage ${i + 1}, strength ${signed(s.rating)}`, onclick: () => { setStage(i); $('.pt.on').focus({ preventScroll: true }); } },
+    el('s:title', {}, `Stage ${i + 1}: ${signed(s.rating)} (95% range ${signed(s.low)} to ${signed(s.high)}), ${big(s.seen)} positions`),
     el('s:rect', { class: 'halo', x: X(s.seen) - 13, y: Y(s.rating) - 22, width: 26, height: 44, rx: 13, fill: 'transparent' }), el('s:line', { class: 'err', x1: X(s.seen), x2: X(s.seen), y1: Y(s.low), y2: Y(s.high) }), el('s:circle', { class: 'dot', cx: X(s.seen), cy: Y(s.rating), r: W < 560 ? 6 : 7 }))));
   svg.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!d) return; e.preventDefault(); setStage(Math.max(0, Math.min(LAST, G.stage + d))); $('.pt.on').focus(); });
   box.replaceChildren(svg);
@@ -366,8 +367,8 @@ function drawCharts() {
 function words() {
   const v = final.values.map(x => (x / PAWN).toFixed(1)); $('#valueNote').textContent = `It ended up with pawn 1, knight ${v[1]}, bishop ${v[2]}, rook ${v[3]}, queen ${v[4]}.`;
   $('#lossNote').textContent = `Lower is better. "Guessing" is the error from always giving the average answer. At the end: ${final.train.toFixed(3)} on studied games, ${final.held.toFixed(3)} on hidden ones, ${final.base.toFixed(3)} for guessing. The bend near 2 million is a mistake I fixed: it was studying games from before it could play. Forgetting those and learning only from recent ones made it improve much faster.`;
-  const first = STAGES[0], last = STAGES[LAST]; $('#tagline').textContent = `A small neural network that taught itself chess in ${last.minutes >= 100 ? (last.minutes / 60).toFixed(1) + ' hours' : last.minutes + ' minutes'} on one laptop. Play it at any age.`;
-  $('#honest').textContent = `Strength numbers come from ${(D.matches.reduce((n, m) => n + m.games, 0)).toLocaleString('en')} games at a fixed ${D.depth} moves of looking ahead, from varied openings played once with each colour. They only compare players on this page. They are not chess.com or FIDE ratings, and nobody has measured it against people. The piece-counting bot is set to 1000.`;
+  const first = STAGES[0], last = STAGES[LAST]; $('#tagline').textContent = `A small neural network that taught itself chess in ${last.minutes >= 100 ? (Math.floor(last.minutes / 6) / 10) + ' hours' : last.minutes + ' minutes'} on one laptop. Play it at any age.`;
+  $('#honest').textContent = `Strength numbers come from ${(D.matches.reduce((n, m) => n + m.games, 0)).toLocaleString('en')} games at a fixed ${D.depth} moves of looking ahead, from varied openings played once with each colour. They only compare players on this page. They are not chess.com or FIDE ratings, and nobody has measured it against people. The bot that only counts pieces is set to 0.`;
   const nm = n => n.startsWith('gen') ? `Stage ${STAGES.findIndex(s => 'gen' + s.gen === n) + 1}` : { random: 'Random moves', material: 'Only counts pieces', handwritten: 'Hand-written rules' }[n];
   const table = (e, head, rows) => $(e).replaceChildren(el('thead', {}, el('tr', {}, head.map(h => el('th', {}, h)))), el('tbody', {}, rows.map(r => el('tr', {}, r.map(c => el('td', {}, String(c)))))));
   table('#results', ['Player', 'Opponent', 'Won', 'Drew', 'Lost', 'Score'], D.matches.map(m => [nm(m.a), nm(m.b), m.wins, m.draws, m.losses, pct((m.wins + m.draws / 2) / m.games)]));

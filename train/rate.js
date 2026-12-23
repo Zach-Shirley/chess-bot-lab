@@ -12,12 +12,12 @@ os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
 const RUN = flag('run', 'data'), depth = +flag('depth', 2), PAIRS = +flag('pairs', 50), OUT = flag('out', 'results');
 let stopAt = Infinity; if (flag('until')) { const [h, m] = flag('until').split(':'), d = new Date(); d.setHours(h, m, 0, 0); stopAt = +d; }
 
-// ---- which nets: evenly spread on a log scale, because the early lessons come fastest
+// ---- which nets: closer together early on, because the early lessons come fastest
 const saved = fs.readdirSync(at(RUN)).filter(f => /^net-\d+\.bin$/.test(f)).map(f => +f.slice(4, 8)).sort((a, b) => a - b), last = saved.at(-1);
 let gens = flag('gens') ? flag('gens').split(',').map(Number) : null;
 if (!gens) {
-  const n = +flag('count', 16), set = new Set([0, last]);
-  for (let i = 0; set.size < Math.min(n, saved.length) && i < 400; i++) { set.clear(); set.add(0); for (let j = 0; j < n - 1 + i / 4; j++) set.add(Math.round(last ** (j / (n - 2 + i / 4)))); if (set.size >= n) break; }
+  const n = Math.min(+flag('count', 16), saved.length), set = new Set([0, last]);
+  for (let j = 1; j < n - 1; j++) set.add(saved.reduce((x, g) => Math.abs(g - last * (j / (n - 1)) ** 1.7) < Math.abs(x - last * (j / (n - 1)) ** 1.7) && !set.has(g) ? g : x, saved.find(g => !set.has(g))));
   gens = [...set].filter(g => g <= last).sort((a, b) => a - b);
 }
 const file = g => at(RUN, `net-${String(g).padStart(4, '0')}.bin`), id = g => 'gen' + g, where = n => n.startsWith('gen') ? file(+n.slice(3)) : n;
@@ -64,7 +64,7 @@ function fit(scores) {      // scores: [i, j, points for i, games]
     for (let i = 0; i < r.length; i++) { const d = Math.max(-1, Math.min(1, g[i] / (c[i] + 1e-9))) * 0.6; r[i] += d; move = Math.max(move, Math.abs(d)); }
     if (move < 1e-6) break;
   }
-  return [...r].map(x => (x - r[z]) * 400 / Math.LN10 + 1000);     // our own scale: material-only = 1000
+  return [...r].map(x => (x - r[z]) * 400 / Math.LN10);     // our own scale: the piece counter is 0
 }
 // One pretend draw per pairing keeps a 100-0 score from meaning "infinitely better".
 const total2 = ps => ps.reduce((n, p) => n + p[0] + p[1], 0), row = (m, ps) => [ix.get(m.a), ix.get(m.b), total2(ps) + 0.5, ps.length * 2 + 1];
@@ -72,7 +72,7 @@ const best = fit(matches.map(m => row(m, m.pairs))), rand = random(4), boots = [
 for (let k = 0; k < 400; k++) boots.push(fit(matches.map(m => row(m, m.pairs.map(() => m.pairs[Math.floor(rand() * m.pairs.length)])))));
 const table = names.map((n, i) => { const v = boots.map(b => b[i]).sort((x, y) => x - y); return { name: n, rating: Math.round(best[i]), low: Math.round(v[10]), high: Math.round(v[389]), games: matches.filter(m => m.a === n || m.b === n).reduce((s, m) => s + m.pairs.length * 2, 0) }; }).sort((x, y) => x.rating - y.rating);
 const detail = matches.map(m => { const all = m.pairs.flat(); return { a: m.a, b: m.b, games: all.length, wins: all.filter(x => x === 1).length, draws: all.filter(x => x === 0.5).length, losses: all.filter(x => x === 0).length }; });
-fs.writeFileSync(at(OUT, 'ratings.json'), JSON.stringify({ depth, scale: 'material-only = 1000; only comparable inside this project', table, matches: detail }, null, 1));
+fs.writeFileSync(at(OUT, 'ratings.json'), JSON.stringify({ depth, scale: 'material-only = 0; only comparable inside this project', table, matches: detail }, null, 1));
 for (const t of table) console.log(`${t.name.padEnd(12)} ${String(t.rating).padStart(5)}  (${t.low} to ${t.high})  ${t.games} games`);
 for (const m of detail) if (!m.b.startsWith('gen') || m.b === 'gen0') console.log(`${m.a} v ${m.b}: +${m.wins} =${m.draws} -${m.losses}`);
 process.exit(0);

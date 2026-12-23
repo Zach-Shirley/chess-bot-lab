@@ -1,0 +1,718 @@
+{
+ "depth": 2,
+ "scale": "material-only = 0; only comparable inside this project",
+ "table": [
+  {
+   "name": "random",
+   "rating": -2018,
+   "low": -2159,
+   "high": -1915,
+   "games": 640
+  },
+  {
+   "name": "gen0",
+   "rating": -1667,
+   "low": -1795,
+   "high": -1564,
+   "games": 560
+  },
+  {
+   "name": "gen1",
+   "rating": -1350,
+   "low": -1461,
+   "high": -1268,
+   "games": 720
+  },
+  {
+   "name": "gen3",
+   "rating": -1008,
+   "low": -1102,
+   "high": -931,
+   "games": 800
+  },
+  {
+   "name": "gen6",
+   "rating": -832,
+   "low": -915,
+   "high": -760,
+   "games": 800
+  },
+  {
+   "name": "gen9",
+   "rating": -656,
+   "low": -719,
+   "high": -599,
+   "games": 1040
+  },
+  {
+   "name": "gen13",
+   "rating": -431,
+   "low": -476,
+   "high": -384,
+   "games": 1040
+  },
+  {
+   "name": "gen15",
+   "rating": -108,
+   "low": -137,
+   "high": -78,
+   "games": 1040
+  },
+  {
+   "name": "material",
+   "rating": 0,
+   "low": 0,
+   "high": 0,
+   "games": 2720
+  },
+  {
+   "name": "gen18",
+   "rating": 14,
+   "low": -9,
+   "high": 42,
+   "games": 960
+  },
+  {
+   "name": "gen22",
+   "rating": 178,
+   "low": 155,
+   "high": 205,
+   "games": 960
+  },
+  {
+   "name": "gen28",
+   "rating": 248,
+   "low": 222,
+   "high": 279,
+   "games": 960
+  },
+  {
+   "name": "gen33",
+   "rating": 276,
+   "low": 251,
+   "high": 306,
+   "games": 960
+  },
+  {
+   "name": "gen39",
+   "rating": 297,
+   "low": 269,
+   "high": 330,
+   "games": 880
+  },
+  {
+   "name": "handwritten",
+   "rating": 299,
+   "low": 277,
+   "high": 325,
+   "games": 2000
+  },
+  {
+   "name": "gen50",
+   "rating": 319,
+   "low": 292,
+   "high": 351,
+   "games": 800
+  },
+  {
+   "name": "gen45",
+   "rating": 322,
+   "low": 293,
+   "high": 355,
+   "games": 880
+  },
+  {
+   "name": "gen56",
+   "rating": 343,
+   "low": 314,
+   "high": 378,
+   "games": 640
+  }
+ ],
+ "matches": [
+  {
+   "a": "gen3",
+   "b": "gen0",
+   "games": 80,
+   "wins": 78,
+   "draws": 2,
+   "losses": 0
+  },
+  {
+   "a": "gen9",
+   "b": "gen0",
+   "games": 80,
+   "wins": 80,
+   "draws": 0,
+   "losses": 0
+  },
+  {
+   "a": "gen0",
+   "b": "material",
+   "games": 160,
+   "wins": 1,
+   "draws": 0,
+   "losses": 159
+  },
+  {
+   "a": "gen1",
+   "b": "gen0",
+   "games": 160,
+   "wins": 130,
+   "draws": 23,
+   "losses": 7
+  },
+  {
+   "a": "gen0",
+   "b": "random",
+   "games": 80,
+   "wins": 66,
+   "draws": 14,
+   "losses": 0
+  },
+  {
+   "a": "gen6",
+   "b": "gen1",
+   "games": 80,
+   "wins": 77,
+   "draws": 2,
+   "losses": 1
+  },
+  {
+   "a": "gen3",
+   "b": "gen1",
+   "games": 160,
+   "wins": 142,
+   "draws": 6,
+   "losses": 12
+  },
+  {
+   "a": "gen1",
+   "b": "material",
+   "games": 160,
+   "wins": 1,
+   "draws": 0,
+   "losses": 159
+  },
+  {
+   "a": "gen13",
+   "b": "gen1",
+   "games": 80,
+   "wins": 80,
+   "draws": 0,
+   "losses": 0
+  },
+  {
+   "a": "gen6",
+   "b": "gen3",
+   "games": 160,
+   "wins": 114,
+   "draws": 16,
+   "losses": 30
+  },
+  {
+   "a": "gen1",
+   "b": "random",
+   "games": 80,
+   "wins": 79,
+   "draws": 1,
+   "losses": 0
+  },
+  {
+   "a": "gen9",
+   "b": "gen3",
+   "games": 80,
+   "wins": 70,
+   "draws": 5,
+   "losses": 5
+  },
+  {
+   "a": "gen3",
+   "b": "material",
+   "games": 160,
+   "wins": 1,
+   "draws": 1,
+   "losses": 158
+  },
+  {
+   "a": "gen15",
+   "b": "gen3",
+   "games": 80,
+   "wins": 80,
+   "draws": 0,
+   "losses": 0
+  },
+  {
+   "a": "gen3",
+   "b": "random",
+   "games": 80,
+   "wins": 80,
+   "draws": 0,
+   "losses": 0
+  },
+  {
+   "a": "gen13",
+   "b": "gen6",
+   "games": 80,
+   "wins": 73,
+   "draws": 0,
+   "losses": 7
+  },
+  {
+   "a": "gen9",
+   "b": "gen6",
+   "games": 160,
+   "wins": 122,
+   "draws": 10,
+   "losses": 28
+  },
+  {
+   "a": "gen18",
+   "b": "gen6",
+   "games": 80,
+   "wins": 80,
+   "draws": 0,
+   "losses": 0
+  },
+  {
+   "a": "gen6",
+   "b": "material",
+   "games": 160,
+   "wins": 4,
+   "draws": 2,
+   "losses": 154
+  },
+  {
+   "a": "gen6",
+   "b": "random",
+   "games": 80,
+   "wins": 80,
+   "draws": 0,
+   "losses": 0
+  },
+  {
+   "a": "gen15",
+   "b": "gen9",
+   "games": 80,
+   "wins": 80,
+   "draws": 0,
+   "losses": 0
+  },
+  {
+   "a": "gen13",
+   "b": "gen9",
+   "games": 160,
+   "wins": 135,
+   "draws": 5,
+   "losses": 20
+  },
+  {
+   "a": "gen22",
+   "b": "gen9",
+   "games": 80,
+   "wins": 79,
+   "draws": 1,
+   "losses": 0
+  },
+  {
+   "a": "gen9",
+   "b": "random",
+   "games": 80,
+   "wins": 80,
+   "draws": 0,
+   "losses": 0
+  },
+  {
+   "a": "gen9",
+   "b": "material",
+   "games": 160,
+   "wins": 3,
+   "draws": 6,
+   "losses": 151
+  },
+  {
+   "a": "gen9",
+   "b": "handwritten",
+   "games": 160,
+   "wins": 1,
+   "draws": 0,
+   "losses": 159
+  },
+  {
+   "a": "gen18",
+   "b": "gen13",
+   "games": 80,
+   "wins": 76,
+   "draws": 1,
+   "losses": 3
+  },
+  {
+   "a": "gen28",
+   "b": "gen13",
+   "games": 80,
+   "wins": 79,
+   "draws": 0,
+   "losses": 1
+  },
+  {
+   "a": "gen13",
+   "b": "material",
+   "games": 160,
+   "wins": 11,
+   "draws": 10,
+   "losses": 139
+  },
+  {
+   "a": "gen13",
+   "b": "random",
+   "games": 80,
+   "wins": 80,
+   "draws": 0,
+   "losses": 0
+  },
+  {
+   "a": "gen13",
+   "b": "handwritten",
+   "games": 160,
+   "wins": 4,
+   "draws": 2,
+   "losses": 154
+  },
+  {
+   "a": "gen15",
+   "b": "gen13",
+   "games": 160,
+   "wins": 155,
+   "draws": 0,
+   "losses": 5
+  },
+  {
+   "a": "gen18",
+   "b": "gen15",
+   "games": 160,
+   "wins": 111,
+   "draws": 23,
+   "losses": 26
+  },
+  {
+   "a": "gen22",
+   "b": "gen15",
+   "games": 80,
+   "wins": 70,
+   "draws": 4,
+   "losses": 6
+  },
+  {
+   "a": "gen33",
+   "b": "gen15",
+   "games": 80,
+   "wins": 74,
+   "draws": 4,
+   "losses": 2
+  },
+  {
+   "a": "gen15",
+   "b": "random",
+   "games": 80,
+   "wins": 80,
+   "draws": 0,
+   "losses": 0
+  },
+  {
+   "a": "gen15",
+   "b": "material",
+   "games": 160,
+   "wins": 45,
+   "draws": 29,
+   "losses": 86
+  },
+  {
+   "a": "gen15",
+   "b": "handwritten",
+   "games": 160,
+   "wins": 11,
+   "draws": 8,
+   "losses": 141
+  },
+  {
+   "a": "gen22",
+   "b": "gen18",
+   "games": 160,
+   "wins": 111,
+   "draws": 26,
+   "losses": 23
+  },
+  {
+   "a": "gen28",
+   "b": "gen18",
+   "games": 80,
+   "wins": 63,
+   "draws": 2,
+   "losses": 15
+  },
+  {
+   "a": "gen18",
+   "b": "material",
+   "games": 160,
+   "wins": 62,
+   "draws": 40,
+   "losses": 58
+  },
+  {
+   "a": "gen39",
+   "b": "gen18",
+   "games": 80,
+   "wins": 66,
+   "draws": 6,
+   "losses": 8
+  },
+  {
+   "a": "gen18",
+   "b": "handwritten",
+   "games": 160,
+   "wins": 16,
+   "draws": 9,
+   "losses": 135
+  },
+  {
+   "a": "gen28",
+   "b": "gen22",
+   "games": 160,
+   "wins": 93,
+   "draws": 17,
+   "losses": 50
+  },
+  {
+   "a": "gen33",
+   "b": "gen22",
+   "games": 80,
+   "wins": 34,
+   "draws": 18,
+   "losses": 28
+  },
+  {
+   "a": "gen22",
+   "b": "material",
+   "games": 160,
+   "wins": 97,
+   "draws": 18,
+   "losses": 45
+  },
+  {
+   "a": "gen22",
+   "b": "handwritten",
+   "games": 160,
+   "wins": 42,
+   "draws": 19,
+   "losses": 99
+  },
+  {
+   "a": "gen45",
+   "b": "gen22",
+   "games": 80,
+   "wins": 53,
+   "draws": 9,
+   "losses": 18
+  },
+  {
+   "a": "gen33",
+   "b": "gen28",
+   "games": 160,
+   "wins": 76,
+   "draws": 35,
+   "losses": 49
+  },
+  {
+   "a": "gen39",
+   "b": "gen28",
+   "games": 80,
+   "wins": 38,
+   "draws": 10,
+   "losses": 32
+  },
+  {
+   "a": "gen50",
+   "b": "gen28",
+   "games": 80,
+   "wins": 43,
+   "draws": 9,
+   "losses": 28
+  },
+  {
+   "a": "gen28",
+   "b": "handwritten",
+   "games": 160,
+   "wins": 56,
+   "draws": 22,
+   "losses": 82
+  },
+  {
+   "a": "gen28",
+   "b": "material",
+   "games": 160,
+   "wins": 113,
+   "draws": 30,
+   "losses": 17
+  },
+  {
+   "a": "gen39",
+   "b": "gen33",
+   "games": 160,
+   "wins": 84,
+   "draws": 26,
+   "losses": 50
+  },
+  {
+   "a": "gen56",
+   "b": "gen33",
+   "games": 80,
+   "wins": 46,
+   "draws": 11,
+   "losses": 23
+  },
+  {
+   "a": "gen33",
+   "b": "material",
+   "games": 160,
+   "wins": 133,
+   "draws": 20,
+   "losses": 7
+  },
+  {
+   "a": "gen33",
+   "b": "handwritten",
+   "games": 160,
+   "wins": 64,
+   "draws": 23,
+   "losses": 73
+  },
+  {
+   "a": "gen45",
+   "b": "gen33",
+   "games": 80,
+   "wins": 35,
+   "draws": 14,
+   "losses": 31
+  },
+  {
+   "a": "gen45",
+   "b": "gen39",
+   "games": 160,
+   "wins": 83,
+   "draws": 23,
+   "losses": 54
+  },
+  {
+   "a": "gen50",
+   "b": "gen39",
+   "games": 80,
+   "wins": 34,
+   "draws": 11,
+   "losses": 35
+  },
+  {
+   "a": "gen39",
+   "b": "material",
+   "games": 160,
+   "wins": 122,
+   "draws": 18,
+   "losses": 20
+  },
+  {
+   "a": "gen39",
+   "b": "handwritten",
+   "games": 160,
+   "wins": 71,
+   "draws": 16,
+   "losses": 73
+  },
+  {
+   "a": "gen50",
+   "b": "gen45",
+   "games": 160,
+   "wins": 58,
+   "draws": 31,
+   "losses": 71
+  },
+  {
+   "a": "gen45",
+   "b": "material",
+   "games": 160,
+   "wins": 125,
+   "draws": 20,
+   "losses": 15
+  },
+  {
+   "a": "gen56",
+   "b": "gen45",
+   "games": 80,
+   "wins": 38,
+   "draws": 16,
+   "losses": 26
+  },
+  {
+   "a": "gen45",
+   "b": "handwritten",
+   "games": 160,
+   "wins": 70,
+   "draws": 20,
+   "losses": 70
+  },
+  {
+   "a": "gen50",
+   "b": "material",
+   "games": 160,
+   "wins": 124,
+   "draws": 18,
+   "losses": 18
+  },
+  {
+   "a": "gen50",
+   "b": "handwritten",
+   "games": 160,
+   "wins": 84,
+   "draws": 22,
+   "losses": 54
+  },
+  {
+   "a": "gen56",
+   "b": "gen50",
+   "games": 160,
+   "wins": 67,
+   "draws": 28,
+   "losses": 65
+  },
+  {
+   "a": "gen56",
+   "b": "material",
+   "games": 160,
+   "wins": 128,
+   "draws": 20,
+   "losses": 12
+  },
+  {
+   "a": "material",
+   "b": "random",
+   "games": 80,
+   "wins": 80,
+   "draws": 0,
+   "losses": 0
+  },
+  {
+   "a": "gen56",
+   "b": "handwritten",
+   "games": 160,
+   "wins": 77,
+   "draws": 26,
+   "losses": 57
+  },
+  {
+   "a": "handwritten",
+   "b": "material",
+   "games": 240,
+   "wins": 195,
+   "draws": 22,
+   "losses": 23
+  }
+ ]
+}

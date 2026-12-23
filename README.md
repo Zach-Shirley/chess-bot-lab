@@ -15,7 +15,26 @@ It was given the rules, random numbers for a brain, and time to play against its
 
 ## Results
 
-RESULTS
+Trained on 22 December 2026 for 1.8 hours: 56 rounds, 64,156 games against itself, 4.7 million positions. The PC was busy with other work for much of that.
+
+Strength comes from about 9,200 games. Every player looked two moves ahead, from varied openings, each played once with each colour. 0 is a bot that only counts pieces.
+
+| Player | Strength | 95% range |
+|---|---|---|
+| Random moves | -2018 | -2159 to -1915 |
+| Stage 1 (untrained) | -1667 | -1795 to -1564 |
+| Stage 6 (2.1 million positions) | -431 | -476 to -384 |
+| Only counts pieces | 0 | the zero point |
+| Stage 9 (2.7 million) | +178 | +155 to +205 |
+| Hand-written rules of thumb | +299 | +277 to +325 |
+| Stage 15 (4.7 million) | +343 | +314 to +378 |
+
+- **It beats its younger selves.** Each stage on the chart up to stage 12 rates above the one before it.
+- **It taught itself piece values.** Calling a pawn 1, it settled on knight 3.0, bishop 3.8, rook 5.9 and queen 10.7. Books say 3, 3, 5 and 9.
+- **Against my hand-written rules** the last stage won 77, drew 26 and lost 57 of 160. That's ahead, but not by much.
+- **It wasn't just memorising.** Its error was 0.391 on games it studied and 0.394 on games it never saw. Always guessing the average scores 0.692.
+- **Progress slowed.** The last 1.7 million positions added about 100 points, and the last four stages are too close to rank with confidence. The likely causes are the small network, looking only two moves ahead in practice, and smaller nudges late in training. I haven't tested which matters most.
+- **The untrained stage beats random moves** even though it knows nothing, because looking ahead lets it spot checkmates.
 
 ## How it works
 
