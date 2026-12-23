@@ -9,7 +9,7 @@ It was given the rules, random numbers for a brain, and time to play against its
 ## What you can do on the page
 
 - **Play any stage**, from "random numbers" to the strongest. Tap, drag, or use the arrow keys and Enter.
-- **See what it's thinking:** its five best ideas, how it expects each to go, and how many positions it looked at.
+- **See what it's thinking:** its five best ideas, the reply it expects to each, and how many positions it looked at.
 - **Watch two stages play** each other.
 - **How it learns:** live pictures of the real network, using your own board. Follow one piece through it, look at its map of good and bad squares, or teach a copy of it one lesson at a time.
 

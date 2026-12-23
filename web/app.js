@@ -170,12 +170,13 @@ function scoreText(s) { if (Math.abs(s) > MATE - 200) { const n = Math.ceil((MAT
 function drawMind() {
   const note = $('#mindNote'), list = $('#ideas'), t = lastThought, yours = canMove();
   $('#hintBox').hidden = !!G.watch; $('#hints').checked = G.hints;
-  $('#mindTitle').textContent = yours && G.hints ? 'What it would play for you' : G.watch ? `What stage ${brainNow() + 1} is thinking` : "What it's thinking";
+  const old = t && !busy && (over || t.side !== b.side);   // these ideas belong to the move already on the board
+  $('#mindTitle').textContent = yours && G.hints && !old ? 'What it would play for you' : old ? (G.watch ? `What stage ${t.stage + 1} considered` : 'What it considered last move') : G.watch ? `What stage ${brainNow() + 1} is thinking` : "What it's thinking";
   if (over) { note.textContent = over.winner < 0 ? `A draw: ${over.why}.` : `${SIDE[over.winner]} wins by ${over.why}.`; if (!t) list.replaceChildren(); return; }
-  if (!t) { note.textContent = yours ? 'Your move. Its ideas appear here when it thinks.' : 'Thinking...'; list.replaceChildren(); return; }
+  if (!t) { note.textContent = G.watch && paused ? 'Paused.' : yours ? 'Your move. Its ideas appear here when it thinks.' : 'Thinking...'; list.replaceChildren(); return; }
   const fresh = busy || t.side === b.side;
-  note.textContent = `${busy ? 'Looking' : 'Looked'} ${t.depth} ${t.depth === 1 ? 'move' : 'moves'} ahead, ${t.nodes.toLocaleString('en')} positions${yours && !fresh ? '. Your move.' : '.'}`;
-  list.replaceChildren(...t.moves.map((x, i) => el('li', {}, el('b', {}, t.names[i]), el('div', {}, el('div', { class: 'track' }, el('i', { style: `width:${Math.max(1, chance(x.score) * 100)}%` })), el('div', { class: 'pv' }, x.line.length > 1 ? 'then ' + x.line.slice(1).join(' ') : ' ')), el('em', {}, scoreText(x.score)))));
+  note.textContent = `${busy ? 'Looking' : 'Looked'} ${t.depth} ${t.depth === 1 ? 'move' : 'moves'} ahead, ${t.nodes.toLocaleString('en')} positions${G.watch && paused ? '. Paused.' : yours && !fresh ? '. Your move.' : '.'}`;
+  list.replaceChildren(...t.moves.map((x, i) => el('li', { class: (old ? x.m === G.moves.at(-1) : i === 0) ? 'top' : null, title: x.line.join(' ') }, el('b', {}, t.names[i]), el('div', {}, el('div', { class: 'track' }, el('i', { style: `width:${Math.max(1, chance(x.score) * 100)}%` })), el('div', { class: 'pv' }, (old && x.m === G.moves.at(-1) ? 'Played. ' : '') + (x.line.length > 1 ? `Expects ${x.line[1]} in reply` : '') || ' ')), el('em', {}, scoreText(x.score)))));
 }
 function drawTools() {
   const lv = el('select', { 'aria-label': 'How long it thinks', onchange: e => { G.level = e.target.value; keep(); if (botTurn()) think(); } }, Object.entries(LEVELS).map(([k, [n]]) => el('option', { value: k, selected: k === G.level }, n)));
@@ -195,7 +196,7 @@ function drawStage() {
 }
 function watch(rival) { G.moves = []; G.watch = Math.random() < .5 ? [G.stage, rival] : [rival, G.stage]; paused = false; flip = G.watch[0] === rival; sendNet(rival); rebuild(); drawTools(); toast(`Stage ${G.watch[0] + 1} is White, stage ${G.watch[1] + 1} is Black.`); }
 function setStage(i, quiet) {
-  if (i === G.stage && !quiet) return; G.stage = i; G.watch = null; paused = false; lastThought = null; stopFilm(); resetLesson();
+  if (i === G.stage && !quiet) return; if (G.watch) { G.moves = []; G.watch = null; flip = G.side === 1; } G.stage = i; paused = false; lastThought = null; stopFilm(); resetLesson();
   drawStage(); drawTimeline(); drawTools(); if (!quiet) { drawCharts(); rebuild(); if (G.moves.length) toast(`Stage ${i + 1} takes over this game.`); }
 }
 
@@ -256,7 +257,8 @@ function drawCells() {
   flow.links = links; flow.max = Math.max(1e-6, ...links.map(l => Math.abs(l.w)));
   flow.out = [...push.keys()].filter(j => cell < 0 || j === cell).sort((x, y) => Math.abs(push[y]) - Math.abs(push[x])).slice(0, 26);
   const on = b.count[0] + b.count[1], awake = hid.reduce((n, v) => n + (v > 0), 0); $('#seeCount').textContent = `Right now ${on} are on and ${768 - on} are off.`;
-  $('#cellsCap').textContent = flow.piece >= 0 ? (() => { const p = b.sq[flow.piece], w = worthNow(ev, flow.piece), nm = `The ${SIDE[p >> 3].toLowerCase()} ${KINDS[p & 7]} on ${sqName(flow.piece)}`; return (p & 7) === 6 ? `${nm} can't be taken away, but where it stands still counts. These are its strongest pushes.` : `${nm}: without it, ${SIDE[p >> 3]} would expect ${Math.abs(w * 100).toFixed(1)} points ${w >= 0 ? 'less' : 'more'} out of 100.`; })()
+  $('#cellsCap').textContent = flow.piece >= 0 ? (() => { const p = b.sq[flow.piece], w = worthNow(ev, flow.piece), nm = `The ${SIDE[p >> 3].toLowerCase()} ${KINDS[p & 7]} on ${sqName(flow.piece)}`; return (p & 7) === 6 ? `${nm} can't be taken away, but where it stands still counts. These are its strongest pushes.` : `${nm}: without it, ${SIDE[p >> 3]} would think its chances were ${Math.abs(w * 100).toFixed(1)}% ${w >= 0 ? 'lower' : 'higher'}.`; })()
+    : cell >= 0 && hid[cell] === 0 ? `Hidden number ${(cell & 127) + 1} is switched off for this position. Try a coloured one, or see its map below.`
     : cell >= 0 ? `Hidden number ${(cell & 127) + 1}, from ${SIDE[cell < 128 ? b.side : b.side ^ 1]}'s side: it's at ${hid[cell].toFixed(2)} and moves the opinion ${push[cell] >= 0 ? 'up' : 'down'} by ${Math.abs(push[cell]).toFixed(2)}. Its map is below.`
       : `${awake} of 256 hidden numbers are awake. Blue argues for ${SIDE[b.side]}, red against. This is its first impression, before looking ahead. Tap a piece or a hidden number to follow it.`;
   paintFlow(0);
@@ -316,7 +318,7 @@ function drawMap() {
   const im = sprites[`${KINDS[kind]}-${foe ? 'black' : 'white'}`]; if (cell < 0 && im.complete) c.drawImage(im, (best & 7) * 64 + 4, (7 - (best >> 3)) * 64 + 4, 56, 56);
   c.font = '600 14px Inter'; c.fillStyle = '#ffffffb0'; for (let i = 0; i < 8; i++) { c.fillText('abcdefgh'[i], i * 64 + 48, 504); c.fillText(String(i + 1), 9, (7 - i) * 64 + 22); }
   const nm = q => 'abcdefgh'[q & 7] + ((q >> 3) + 1), what = `${foe ? 'an enemy' : 'its own'} ${KINDS[kind]}`;
-  const text = cell < 0 ? `Stage ${st + 1}, whole brain. For ${what}, the best square is ${nm(best)} and the worst is ${nm(worst)}.${kind < 6 ? ` On average the piece is worth ${avg >= 0 ? '+' : '−'}${Math.abs(avg / PAWN).toFixed(1)} of a finished pawn.` : ''}` : `Stage ${st + 1}, hidden number ${(cell & 127) + 1} alone. How ${what} on each square pushes the opinion through this one number.`;
+  const text = cell < 0 ? `Stage ${st + 1}, whole brain. For ${what}, the best square is ${nm(best)} and the worst is ${nm(worst)}.${kind < 6 ? ` Averaged over every square, it's worth ${foe ? 'taking: about ' : 'about '}${Math.abs(avg / PAWN).toFixed(1)} pawns.` : ''}` : `Stage ${st + 1}, hidden number ${(cell & 127) + 1} alone. How ${what} on each square pushes the opinion through this one number.`;
   $('#mapCap').textContent = text; $('#map').setAttribute('aria-label', text);
 }
 function radios(box, names, get, set) { box = $(box); const draw = () => box.replaceChildren(...names.map(([v, n]) => el('button', { role: 'radio', 'aria-checked': get() === v, tabindex: get() === v ? 0 : -1, onclick: () => { set(v); draw(); $('[aria-checked=true]', box).focus({ preventScroll: true }); drawMap(); } }, n))); box.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const i = names.findIndex(x => x[0] === get()); set(names[(i + d + names.length) % names.length][0]); draw(); $('[aria-checked=true]', box).focus(); drawMap(); }); draw(); }
@@ -332,20 +334,21 @@ function resetLesson() { pupil = null; guesses = []; goal = -1; lessonText('Pres
 function lessonText(t) { $('#lesson').textContent = t; }
 function teach(white, times) {
   const side = b.side, t = white === .5 ? .5 : (white === 1) === (side === 0) ? 1 : 0;
-  pupil ||= new Learner(netOf(G.stage).net); writeBoard(b, rec, 0); const n = readInputs(rec, 0, pupil.mine, pupil.theirs), before = pupil.guess(n);
+  pupil ||= new Learner(netOf(G.stage).net); if (white !== goal) { pupil.steps = 0; for (const x of pupil.parts) { x.m.fill(0); x.v.fill(0); } }   // a new answer: drop the momentum from the old one
+   writeBoard(b, rec, 0); const n = readInputs(rec, 0, pupil.mine, pupil.theirs), before = pupil.guess(n);
   if (!guesses.length) guesses.push(side ? 1 - before : before);
   let touched = 0, after = before;
   for (let i = 0; i < times; i++) { const p = pupil.guess(n); pupil.blame(n, p - t); if (!i) for (const x of pupil.parts) for (const g of x.g) touched += g !== 0; pupil.nudge(0.0001); after = pupil.guess(n); guesses.push(side ? 1 - after : after); }
   if (guesses.length > 200) guesses = guesses.slice(-200); goal = white;
-  const f = v => pct(side ? 1 - v : v); lessonText(`Its guess for White went from ${f(before)} to ${f(after)}. ${touched.toLocaleString('en')} of ${netOf(G.stage).net.size.toLocaleString('en')} weights were nudged${times > 1 ? ', ' + times + ' times' : ''}.`); drawLesson();
+  const f = v => pct(side ? 1 - v : v); lessonText(`Its guess for White went from ${f(before)} to ${f(after)}. It adjusted ${touched.toLocaleString('en')} of its ${netOf(G.stage).net.size.toLocaleString('en')} internal dials, called weights${times > 1 ? ', ' + times + ' times' : ''}.`); drawLesson();
 }
 function drawLesson() {
   const box = $('#lessonChart'), W = Math.max(280, box.clientWidth), H = 220, L = 50, T = 14, B = 34, X = i => L + 8 + i / Math.max(10, guesses.length - 1) * (W - L - 30), Y = v => T + (1 - v) * (H - T - B);
   const svg = el('s:svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Its guess after each lesson' });
   for (const [v, t] of [[0, 'Black'], [.5, 'draw'], [1, 'White']]) svg.append(el('s:line', { x1: L, x2: W - 14, y1: Y(v), y2: Y(v), class: 'grid' }), el('s:text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end' }, t));
-  if (goal >= 0) svg.append(el('s:line', { x1: L, x2: W - 14, y1: Y(goal), y2: Y(goal), stroke: '#5cb8f0', 'stroke-width': 2, 'stroke-dasharray': '6 5' }), el('s:text', { x: W - 16, y: Y(goal) + (goal === 1 ? 18 : -8), 'text-anchor': 'end', class: 'name' }, 'what you told it'));
+  if (goal >= 0) svg.append(el('s:line', { x1: L, x2: W - 14, y1: Y(goal), y2: Y(goal), stroke: '#5cb8f0', 'stroke-width': 2, 'stroke-dasharray': '6 5' }));
   const now = guesses.length ? guesses : [(() => { const ev = evalOf(G.stage); ev.reset(b); const p = chance(ev.score(b)); return b.side ? 1 - p : p; })()];
-  svg.append(el('s:path', { d: 'M' + now.map((g, i) => `${X(i)} ${Y(g)}`).join('L'), fill: 'none', stroke: '#ff6570', 'stroke-width': 2 }), el('s:circle', { cx: X(now.length - 1), cy: Y(now.at(-1)), r: 6, fill: '#ff6570', stroke: '#180d10', 'stroke-width': 2 }), el('s:text', { x: Math.min(W - 80, X(now.length - 1) + 12), y: Y(now.at(-1)) + (now.at(-1) > .9 ? 34 : now.at(-1) < .1 ? -12 : 5), class: 'name' }, `guess ${pct(now.at(-1))}`), el('s:text', { x: (L + W) / 2, y: H - 6, 'text-anchor': 'middle' }, `${Math.max(0, guesses.length - 1)} lessons so far`));
+  svg.append(el('s:path', { d: 'M' + now.map((g, i) => `${X(i)} ${Y(g)}`).join('L'), fill: 'none', stroke: '#ff6570', 'stroke-width': 2 }), el('s:circle', { cx: X(now.length - 1), cy: Y(now.at(-1)), r: 6, fill: '#ff6570', stroke: '#180d10', 'stroke-width': 2 }), el('s:text', { x: Math.max(L + 6, Math.min(W - 90, X(now.length - 1) - 30)), y: Y(now.at(-1)) + (now.at(-1) > .85 || (now.at(-1) < .5 && now.at(-1) > .15) ? 24 : -13), class: 'name' }, `guess ${pct(now.at(-1))}`), el('s:text', { x: (L + W) / 2, y: H - 6, 'text-anchor': 'middle' }, `${Math.max(0, guesses.length - 1)} lessons so far${goal >= 0 ? '. Dashed line: what you told it' : ''}`));
   box.replaceChildren(svg);
 }
 $('#teach').replaceChildren(...[[1, 'White won'], [.5, 'Draw'], [0, 'Black won']].map(([v, n]) => el('button', { class: 'btn', onclick: () => teach(v, 1) }, n)), el('button', { class: 'btn', onclick: () => teach(goal < 0 ? 1 : goal, 20) }, '20 more'), el('button', { class: 'btn ghost', onclick: resetLesson }, 'Reset'));

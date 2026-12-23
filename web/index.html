@@ -48,7 +48,7 @@
 
   <article class="card wide">
     <div class="words"><h3>From a board to an opinion</h3>
-    <p>The board becomes 768 on/off switches, one for each kind of piece on each square. <span id="seeCount"></span> Each one that's on pushes some of 256 hidden numbers up and others down, and those add up to one opinion: how much of the point the side to move should expect.</p></div>
+    <p>The board becomes 768 on/off switches, one for each kind of piece on each square. <span id="seeCount"></span> Each one that's on pushes some of 256 hidden numbers up and others down, and those add up to one opinion: how good things look for whoever moves next. 100% is a sure win and 50% is even.</p></div>
     <div class="fig"><canvas id="cells" tabindex="0" role="application" aria-label="The live network. Arrow keys pick a hidden number, Escape clears it."></canvas></div>
     <p class="cap" id="cellsCap" aria-live="polite"></p>
   </article>
@@ -63,7 +63,7 @@
   </article>
 
   <article class="card step">
-    <div class="words"><h3>One lesson at a time</h3><p>After a game it goes back over the positions. For each one it compares its guess with what happened, then nudges every weight that took part, a tiny bit, towards a better guess.</p>
+    <div class="words"><h3>One lesson at a time</h3><p>After a game it goes back over the positions. For each one it compares its guess with what happened, then adjusts every dial that took part, a tiny bit, towards a better guess.</p>
     <p>Try it on a copy of its brain, using your board. Who do you say won?</p>
     <div class="row" id="teach"></div><p id="lesson" aria-live="polite"></p></div>
     <div class="fig" id="lessonChart"></div>
@@ -81,7 +81,7 @@
 
   <article class="card plain">
     <h3>What it was given, and what it worked out</h3>
-    <div class="two"><div><h4>Written by hand</h4><ul><li>The rules of chess, including draws</li><li>The method of looking ahead: "if I go there, they go there"</li><li>The size and shape of the network, and how big each nudge is</li></ul></div>
+    <div class="two"><div><h4>Written by hand</h4><ul><li>The rules of chess, including draws</li><li>The method of looking ahead: "if I go there, they go there"</li><li>The size and shape of the network, and how big each nudge is</li><li>One hint: a mirrored position is worth the same</li></ul></div>
     <div><h4>Learned from its own games</h4><ul><li>What each piece is worth</li><li>Which squares suit which pieces</li><li>Which positions tend to win</li></ul></div></div>
     <p id="honest"></p>
     <details><summary>All the match results</summary><div class="scroll"><table id="results"></table></div></details>
