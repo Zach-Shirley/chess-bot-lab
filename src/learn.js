@@ -35,9 +35,9 @@ export function readInputs(bytes, at, mine, theirs) {
 
 export class Learner {
   constructor(net) {
-    const h = this.h = net.h, k = this.k = kernels(net.size * 4 + h * 8 + 256);
+    const h = this.h = net.h, k = this.k = kernels(net.size * 4 + 12 * h * 4 + h * 8 + 512);
     const four = n => ({ w: k.floats(n), g: k.floats(n), m: k.floats(n), v: k.floats(n) });
-    this.parts = [four(INPUTS * h), four(h), four(h * 2), four(4)];
+    this.parts = [four(INPUTS * h), four(h), four(h * 2), four(4), four(12 * h)];   // the last holds lessons shared by all 64 squares of a piece
     this.x = k.floats(h * 2); this.e = k.floats(h * 2);
     this.steps = 0; this.mine = new Int32Array(32); this.theirs = new Int32Array(32);
     this.load(net);
@@ -71,14 +71,22 @@ export class Learner {
   /** Move every weight a little (Adam: step size adapts to how steady each weight's advice has been). */
   nudge(rate) {
     const t = ++this.steps, lr = rate * Math.sqrt(1 - 0.999 ** t) / (1 - 0.9 ** t);
+    const [w1, , , , all] = this.parts, h = this.h, len = h * 4, { add } = this.k;
+    for (let p = 0; p < 12; p++) for (let q = 0; q < 64; q++) add(all.g.byteOffset + p * len, w1.g.byteOffset + (p * 64 + q) * len, len);
     for (const p of this.parts) this.k.adam(p.w.byteOffset, p.g.byteOffset, p.m.byteOffset, p.v.byteOffset, p.w.length * 4, lr, 0.9, 0.999);
+    // What was learned about "a knight" in general goes to the knight on every square.
+    for (let p = 0; p < 12; p++) for (let q = 0; q < 64; q++) add(w1.w.byteOffset + (p * 64 + q) * len, all.w.byteOffset + p * len, len);
+    all.w.fill(0);
   }
 
   /** One batch: positions picks[from..to] of data. Returns the summed loss. */
-  batch(bytes, view, picks, from, to, rate) {
+  batch(bytes, view, picks, from, to, rate, rand) {
     let loss = 0; const scale = 1 / (to - from);
     for (let i = from; i < to; i++) {
-      const at = picks[i] * REC, n = readInputs(bytes, at, this.mine, this.theirs), p = this.guess(n), t = view.getFloat32(at + 32, true);
+      const at = picks[i] * REC, n = readInputs(bytes, at, this.mine, this.theirs);
+      // Half the time, study the mirror image (a-file swapped with h-file): same lesson, new example.
+      if (rand && rand() < 0.5) for (let q = 0; q < n; q++) { this.mine[q] ^= 7; this.theirs[q] ^= 7; }
+      const p = this.guess(n), t = view.getFloat32(at + 32, true);
       loss += crossEntropy(p, t);
       this.blame(n, (p - t) * scale);
     }
