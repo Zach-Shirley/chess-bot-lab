@@ -39,6 +39,7 @@ const art = Object.fromEntries(fs.readdirSync(at('web/art')).filter(f => f.endsW
 const css = read('web/style.css').replace(/url\(fonts\/([\w.]+)\)/g, (_, f) => `url(data:font/woff2;base64,${b64('web/fonts', f)})`);
 const safe = s => s.replace(/<\/script/gi, '<\\/script');
 const html = read('web/index.html')
+  .replace('/*ICON*/', () => art['knight-white'])
   .replace('/*CSS*/', () => css)
   .replace('/*DATA*/', () => safe(JSON.stringify({ ...data, art })))
   .replace('/*WORKER*/', () => safe(worker)).replace('/*APP*/', () => safe(app));
