@@ -60,6 +60,8 @@ Together that's 67%, worth about 120 Elo (95% range roughly 55 to 200). So the S
 
 I first expected no effect, because these levels choose their move after looking only 1 to 6 moves deep, and in 2,497 positions from the games Stockfish always got to at least 8. The match showed otherwise. My best guess is that Stockfish remembers its deeper looking from one move to the next, but I haven't tested that.
 
+**Planned before playing (24 December 2026):** the bot will play the same 120 Stockfish games again (same levels, openings and colours) with ten times the work for Stockfish: 600,000 positions a move. The new estimate and its range will go beside the old one here, whichever way it moves. If the games aren't all finished in time, this will say how many were. Even then, Stockfish has less time than its levels were set for.
+
 ### What the range leaves out
 
 - It covers luck in the games. It doesn't cover the thinking-time effect above, or whether the scale itself fits. Alone, the weakest Stockfish level points to about 1756 and the strongest to about 2153. The bot loses more often to weak levels than one rating predicts and does better against strong ones, so the exact number depends on which levels are used.

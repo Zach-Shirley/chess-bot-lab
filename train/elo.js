@@ -1,5 +1,6 @@
 // Estimates an Elo by playing a stage, exactly as the page plays it, against outside engines of known strength.
 //   node train/elo.js play --engines <folder> --who sf1320,sf1500,maia1100 --pairs 50 [--gen 56] [--think 145000]
+//     --who sf1700@600000 gives Stockfish more positions a move, --log other.jsonl keeps those games apart, --until 2026-12-24T12:15 stops then
 //   node train/elo.js report      (prints the scores and writes results/elo.json, which the page and README use)
 // The engines are not part of this project. Get them from their own release pages:
 //   <folder>/stockfish.exe (or --stockfish path), <folder>/lc0.exe (or --lc0 path), <folder>/maia-1100.pb.gz and so on.
@@ -14,8 +15,9 @@ import { Search } from '../src/search.js';
 import { orderOf } from '../src/samples.js';
 import { random } from '../src/random.js';
 
-const HERE = fileURLToPath(import.meta.url), ROOT = path.join(path.dirname(HERE), '..'), at = (...p) => path.join(ROOT, ...p), LOG = at('results', 'elo-games.jsonl');
+const HERE = fileURLToPath(import.meta.url), ROOT = path.join(path.dirname(HERE), '..'), at = (...p) => path.join(ROOT, ...p);
 const flag = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
+const MAIN = 'elo-games.jsonl', LOG = at('results', flag('log', MAIN));
 
 // Fifty everyday openings, two moves each. Each is played twice, once with each colour.
 const OPENINGS = `e4 e5 Nf3 Nc6|e4 e5 Nf3 Nf6|e4 e5 Nf3 d6|e4 e5 Nc3 Nf6|e4 e5 Bc4 Nf6|e4 e5 f4 exf4|e4 e5 f4 d5|e4 e5 d4 exd4|e4 c5 Nf3 d6|e4 c5 Nf3 Nc6
@@ -98,6 +100,7 @@ const games = () => fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').split('\n'
 async function play() {
   os.setPriority(os.constants.priority.PRIORITY_LOW);        // "Idle" on Windows; the engines inherit it
   const engines = path.resolve(flag('engines', 'engines')), cfg = { engines, stockfish: path.resolve(flag('stockfish', path.join(engines, 'stockfish.exe'))), lc0: path.resolve(flag('lc0', path.join(engines, 'lc0.exe'))), gen: +flag('gen', 56), think: +flag('think', 145000) };
+  const until = flag('until') ? Date.parse(flag('until')) : Infinity; if (Number.isNaN(until)) throw new Error('--until needs a date and time, such as 2026-12-24T12:15');
   const pairs = +flag('pairs', 50), have = new Set(games().map(g => [g.gen, g.think, g.who, g.n].join())), jobs = [];
   for (let i = 0; i < pairs * 2; i++) for (const who of flag('who', 'sf1320').split(',')) if (!have.has([cfg.gen, cfg.think, who, i].join())) jobs.push({ who, n: i, opening: i >> 1, side: i & 1 });
   console.log(`${jobs.length} games to play`);
@@ -105,7 +108,7 @@ async function play() {
   const take = who => { const i = Math.max(0, jobs.findIndex(j => j.who === who)); return jobs.splice(i, 1)[0]; }; let n = 0;
   await Promise.all([0, 1].map(async k => {
     const w = new Worker(HERE, { workerData: { elo: true, cfg } }); w.on('error', e => { throw e; }); let who, left = 0, j;
-    while (!fs.existsSync(at('STOP')) && jobs.length) {
+    while (!fs.existsSync(at('STOP')) && Date.now() < until && jobs.length) {
       if (!left--) { who = jobs[Math.min(k, jobs.length - 1)].who; left = 9; } j = take(who);
       const r = await new Promise(ok => { w.once('message', ok); w.postMessage(j); });
       if (r.error) { console.log('ERROR', j.who, r.error); jobs.push(j); if (++n > 20) throw new Error('too many errors'); continue; }
@@ -137,9 +140,9 @@ export function report() {
       const e = w.startsWith('sf') ? estimate(l, x => +x.match(/\d+/)[0]) : null;
       console.log(`  ${w.padEnd(9)} +${c(1)} =${c(0.5)} -${c(0)}  ${(100 * s / l.length).toFixed(1)}%  (white ${side('white')}%, black ${side('black')}%)${e ? `  alone: ${e.rating} (${e.low} to ${e.high})` : ''}`);
     }
-    const sf = list.filter(g => /^sf\d+$/.test(g.who)); if (sf.length) { const e = estimate(sf, x => +x.slice(2)); console.log(`  All Stockfish levels together: ${e.rating} (95% ${e.low} to ${e.high})`);
+    const sf = list.filter(g => g.who.startsWith('sf')); if (sf.length) { const e = estimate(sf, x => +x.match(/\d+/)[0]); console.log(`  All Stockfish levels together: ${e.rating} (95% ${e.low} to ${e.high})`);
       const { gen, think } = list[0], opponents = [...new Set(list.map(g => g.who))].sort().map(who => { const l = list.filter(g => g.who === who), c = x => l.filter(g => g.score === x).length; return { who, won: c(1), drawn: c(0.5), lost: c(0) }; });
-      if (think === 145000) fs.writeFileSync(at('results', 'elo.json'), JSON.stringify({ page: { gen, ...e }, think, opponents }, null, 1) + '\n'); }
+      if (think === 145000 && LOG === at('results', MAIN)) fs.writeFileSync(at('results', 'elo.json'), JSON.stringify({ page: { gen, ...e }, think, opponents }, null, 1) + '\n'); }
   }
 }
 if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === HERE) process.argv[2] === 'play' ? await play() : report();
