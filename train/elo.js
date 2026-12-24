@@ -1,6 +1,7 @@
 // Estimates an Elo by playing a stage, exactly as the page plays it, against outside engines of known strength.
 //   node train/elo.js play --engines <folder> --who sf1320,sf1500,maia1100 --pairs 50 [--gen 56] [--think 145000]
-//     --who sf1700@600000 gives Stockfish more positions a move, --log other.jsonl keeps those games apart, --until 2026-12-24T12:15 stops then
+//     --who sf1700@600000 gives Stockfish more positions a move, --log other.jsonl keeps those games apart, --until 2026-12-24T12:15 stops then,
+//     --hold <file> plays one game at a time instead of two while that file exists
 //   node train/elo.js report      (prints the scores and writes results/elo.json, which the page and README use)
 // The engines are not part of this project. Get them from their own release pages:
 //   <folder>/stockfish.exe (or --stockfish path), <folder>/lc0.exe (or --lc0 path), <folder>/maia-1100.pb.gz and so on.
@@ -80,17 +81,19 @@ class PageBot {
   }
 }
 
-export async function playGame(bot, foe, opening, botSide) {
+export async function playGame(bot, foe, opening, botSide, pause) {
   const b = new Board(), played = []; bot.fresh(); await foe.fresh();
   for (const m of openingMoves(opening)) { played.push(b.uci(m)); b.make(m); }
-  let over; while (!(over = b.result()) && b.n < 600) { const m = b.side === botSide ? await bot.move(b, played) : await foe.move(b, played); played.push(b.uci(m)); b.make(m); }
+  let over; while (!(over = b.result()) && b.n < 600) { await pause?.(); const m = b.side === botSide ? await bot.move(b, played) : await foe.move(b, played); played.push(b.uci(m)); b.make(m); }
   return { opening, side: botSide ? 'black' : 'white', score: !over || over.winner < 0 ? 0.5 : over.winner === botSide ? 1 : 0, why: over ? over.why : 'too long', nodes: Math.round(bot.nodes / bot.count), depth: +(bot.depth / bot.count).toFixed(1), moves: played.join(' ') };
 }
 
 if (!isMainThread && workerData?.elo) {
+  // While the --hold file exists, the second game waits where it is, unless the first player has run out of games.
+  const pause = async () => { while (workerData.second && workerData.alone[0] === 0 && cfg.hold && fs.existsSync(cfg.hold)) { if (Date.now() > cfg.until || fs.existsSync(at('STOP'))) throw new Error('stopped while waiting'); await new Promise(ok => setTimeout(ok, 1000)); } };
   const { cfg } = workerData, bot = new PageBot(cfg.gen, cfg.think); let foe, name;
   parentPort.on('message', async j => {
-    try { if (j.who !== name) { foe?.close(); foe = new Engine(name = j.who, cfg); await foe.ready; } parentPort.postMessage({ who: j.who, ...(await playGame(bot, foe, j.opening, j.side)) }); }
+    try { if (j.who !== name) { foe?.close(); foe = new Engine(name = j.who, cfg); await foe.ready; } parentPort.postMessage({ who: j.who, ...(await playGame(bot, foe, j.opening, j.side, pause)) }); }
     catch (e) { foe?.close(); name = null; parentPort.postMessage({ error: e.message }); }
   });
 }
@@ -101,13 +104,14 @@ async function play() {
   os.setPriority(os.constants.priority.PRIORITY_LOW);        // "Idle" on Windows; the engines inherit it
   const engines = path.resolve(flag('engines', 'engines')), cfg = { engines, stockfish: path.resolve(flag('stockfish', path.join(engines, 'stockfish.exe'))), lc0: path.resolve(flag('lc0', path.join(engines, 'lc0.exe'))), gen: +flag('gen', 56), think: +flag('think', 145000) };
   const until = flag('until') ? Date.parse(flag('until')) : Infinity; if (Number.isNaN(until)) throw new Error('--until needs a date and time, such as 2026-12-24T12:15');
+  cfg.until = until; cfg.hold = flag('hold') && path.resolve(flag('hold')); const alone = new Int32Array(new SharedArrayBuffer(4));
   const pairs = +flag('pairs', 50), have = new Set(games().map(g => [g.gen, g.think, g.who, g.n].join())), jobs = [];
   for (let i = 0; i < pairs * 2; i++) for (const who of flag('who', 'sf1320').split(',')) if (!have.has([cfg.gen, cfg.think, who, i].join())) jobs.push({ who, n: i, opening: i >> 1, side: i & 1 });
   console.log(`${jobs.length} games to play`);
   // Each worker sticks to one opponent at a time, so engines aren't restarted for every game.
   const take = who => { const i = Math.max(0, jobs.findIndex(j => j.who === who)); return jobs.splice(i, 1)[0]; }; let n = 0;
   await Promise.all([0, 1].map(async k => {
-    const w = new Worker(HERE, { workerData: { elo: true, cfg } }); w.on('error', e => { throw e; }); let who, left = 0, j;
+    const w = new Worker(HERE, { workerData: { elo: true, cfg, second: k === 1, alone } }); w.on('error', e => { throw e; }); let who, left = 0, j;
     while (!fs.existsSync(at('STOP')) && Date.now() < until && jobs.length) {
       if (!left--) { who = jobs[Math.min(k, jobs.length - 1)].who; left = 9; } j = take(who);
       const r = await new Promise(ok => { w.once('message', ok); w.postMessage(j); });
@@ -115,6 +119,7 @@ async function play() {
       const { moves, ...rest } = r; fs.appendFileSync(LOG, JSON.stringify({ gen: cfg.gen, think: cfg.think, who: r.who, n: j.n, ...rest, moves }) + '\n');
       if (jobs.length % 20 === 0) console.log(new Date().toTimeString().slice(0, 8), jobs.length, 'left');
     }
+    if (k === 0) alone[0] = 1;
     await w.terminate();
   }));
   report(); process.exit(0);
