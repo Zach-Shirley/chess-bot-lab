@@ -32,7 +32,8 @@ function openingMoves(i) {
 /**
  * What an opponent's name means. `limit` is what it is told for every move.
  * Stockfish gets a fixed amount of work (about a tenth of a second alone), so a busy PC can't weaken it. Its low levels pick their
- * move after looking only 1 to 6 deep (Skill in its search.h). In 2,497 positions from these games it always got to 8 or deeper. Maia is meant to be used with 1 node.
+ * move after looking only 1 to 6 deep (Skill in its search.h). This always gets past that,
+ * yet more work still makes it stronger: ten times as much scored 67 of 100 against this. So estimates from here lean high. Maia is meant to be used with 1 node.
  */
 export function rival(name) {
   const [, kind, n, nodes] = name.match(/^(sf|maia)(\d+)(?:@(\d+))?$/) || [];

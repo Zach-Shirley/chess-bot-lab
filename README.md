@@ -6,7 +6,7 @@ A small neural network that taught itself chess on one laptop, and a page where 
 
 **Or open it offline:** download `Chess Bot Lab.html` and double-click it. It needs no internet and no install.
 
-**Status:** finished. The strongest stage is about **2027 Elo on Stockfish's scale** (95% range 1934 to 2120). That's an estimate from playing chess engines, not a Chess.com or FIDE rating. [How it was measured](#how-strong-is-it).
+**Status:** finished. The strongest stage is about **2027 Elo on Stockfish's scale** (95% range 1934 to 2120). That's an estimate from playing chess engines, not a Chess.com or FIDE rating, and it's probably on the high side because Stockfish had little time to think. [How it was measured](#how-strong-is-it).
 
 ![A game against the strongest stage, with the five moves it considered and how good each one looked](docs/play.jpg)
 
@@ -23,7 +23,7 @@ It was given the rules, random numbers for a brain, and time to play against its
 
 ## How strong is it?
 
-**About 2027 Elo on Stockfish's scale, with a 95% range of 1934 to 2120.** This is an estimate from playing chess engines. It is not a Chess.com or FIDE rating, and those would come out differently.
+**About 2027 Elo on Stockfish's scale, with a 95% range of 1934 to 2120.** This is an estimate from playing chess engines. It is not a Chess.com or FIDE rating, and those would come out differently. It's probably too high, because Stockfish had less time than its levels were set for ([see below](#does-thinking-time-matter)).
 
 Stockfish is one of the strongest chess programs, and it can be told to play at a chosen Elo. The last stage (15) played 120 games against six of those levels. It also played 60 against Maia, networks trained to move like people of a given Lichess rating.
 
@@ -39,7 +39,7 @@ Stockfish is one of the strongest chess programs, and it can be told to play at 
 | Maia 1500 | 18 | 2 | 0 | 95% |
 | Maia 1900 | 19 | 1 | 0 | 97.5% |
 
-**The method**
+### The method
 
 - **The bot played as it does on the page.** It looked at 145,000 positions a move, the usual number for the page's normal half second in Chrome on the laptop that trained it (an i7-10750H) while that laptop was busy. Counting positions instead of time meant other programs couldn't weaken it. When the laptop is quieter it gets through more (about 248,000 in one check), so it may play a little stronger. On a slow phone it gets through fewer and is probably weaker.
 - **Ten openings of two moves each**, each played with both colours against every opponent.
@@ -47,11 +47,22 @@ Stockfish is one of the strongest chess programs, and it can be told to play at 
 - **The estimate** is the rating that best explains all 120 Stockfish results together. The range comes from redrawing the openings 2,000 times.
 - **Every game was replayed** with a separate chess library (chess.js), which agreed with all 180 results. The games are in `results/elo-games.jsonl`.
 
-**Does thinking time matter?** Stockfish's level numbers were set with much longer games (two minutes a side plus a second a move) than ours. For these levels it shouldn't. Stockfish weakens itself by choosing its move after looking only 1 to 6 moves deep, whatever time is left. I checked 2,497 positions from the Stockfish games: it always got to at least 8 deep, so extra time would come after the choice was made.
+### Does thinking time matter?
 
-**What the range leaves out**
+Yes, and it probably makes 2027 too high. Stockfish's level numbers were set with much longer games (two minutes a side plus a second a move) than ours. To see what that does, I played Stockfish against itself at the same level, one side with ten times the work:
 
-- It covers luck in the games, not whether the scale itself fits. Alone, the weakest Stockfish level points to about 1756 and the strongest to about 2153. The bot loses more often to weak levels than one rating predicts and does better against strong ones, so the exact number depends on which levels are used.
+| Level | Ten times the work scored |
+|---|---|
+| 1700 | 34 of 50 |
+| 2300 | 33 of 50 |
+
+Together that's 67%, worth about 120 Elo (95% range roughly 55 to 200). So the Stockfish that the bot faced was weaker than its label, and the bot's rating against a full-time Stockfish would be lower. I haven't measured how much lower. Games against yourself tend to exaggerate differences, so I haven't just subtracted 120.
+
+I first expected no effect, because these levels choose their move after looking only 1 to 6 moves deep, and in 2,497 positions from the games Stockfish always got to at least 8. The match showed otherwise. My best guess is that Stockfish remembers its deeper looking from one move to the next, but I haven't tested that.
+
+### What the range leaves out
+
+- It covers luck in the games. It doesn't cover the thinking-time effect above, or whether the scale itself fits. Alone, the weakest Stockfish level points to about 1756 and the strongest to about 2153. The bot loses more often to weak levels than one rating predicts and does better against strong ones, so the exact number depends on which levels are used.
 - Stockfish's scale is tied to a list of computer ratings, not human ones. A weakened Stockfish also makes odd mistakes that people don't.
 - The Maia games aren't in the number. They were too one-sided to give a useful rating.
 - Only the last stage was measured this way, and only at half a second a move.
