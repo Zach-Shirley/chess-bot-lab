@@ -4,7 +4,13 @@
   "rating": 2027,
   "low": 1934,
   "high": 2120,
-  "games": 120
+  "games": 120,
+  "longer": {
+   "rating": 2022,
+   "low": 1913,
+   "high": 2126,
+   "games": 120
+  }
  },
  "think": 145000,
  "opponents": [

@@ -36,7 +36,7 @@ function openingMoves(i) {
  * What an opponent's name means. `limit` is what it is told for every move.
  * Stockfish gets a fixed amount of work (about a tenth of a second alone), so a busy PC can't weaken it. Its low levels pick their
  * move after looking only 1 to 6 deep (Skill in its search.h). This always gets past that,
- * yet more work still makes it stronger: ten times as much scored 67 of 100 against this. So estimates from here lean high. Maia is meant to be used with 1 node.
+ * yet more work still makes it stronger: ten times as much scored 67 of 100 against this. The bot's own estimate hardly moved, though: 2027 here, 2022 with ten times as much. Maia is meant to be used with 1 node.
  */
 export function rival(name) {
   const [, kind, n, nodes] = name.match(/^(sf|maia)(\d+)(?:@(\d+))?$/) || [];
@@ -98,7 +98,7 @@ if (!isMainThread && workerData?.elo) {
   });
 }
 
-const games = () => fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map(JSON.parse) : [];
+const games = (f = LOG) => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(JSON.parse) : [];
 
 async function play() {
   os.setPriority(os.constants.priority.PRIORITY_LOW);        // "Idle" on Windows; the engines inherit it
@@ -146,8 +146,8 @@ export function report() {
       console.log(`  ${w.padEnd(9)} +${c(1)} =${c(0.5)} -${c(0)}  ${(100 * s / l.length).toFixed(1)}%  (white ${side('white')}%, black ${side('black')}%)${e ? `  alone: ${e.rating} (${e.low} to ${e.high})` : ''}`);
     }
     const sf = list.filter(g => g.who.startsWith('sf')); if (sf.length) { const e = estimate(sf, x => +x.match(/\d+/)[0]); console.log(`  All Stockfish levels together: ${e.rating} (95% ${e.low} to ${e.high})`);
-      const { gen, think } = list[0], opponents = [...new Set(list.map(g => g.who))].sort().map(who => { const l = list.filter(g => g.who === who), c = x => l.filter(g => g.score === x).length; return { who, won: c(1), drawn: c(0.5), lost: c(0) }; });
-      if (think === 145000 && LOG === at('results', MAIN)) fs.writeFileSync(at('results', 'elo.json'), JSON.stringify({ page: { gen, ...e }, think, opponents }, null, 1) + '\n'); }
+      const { gen, think } = list[0], again = games(at('results', 'elo-games-long.jsonl')).filter(g => g.gen === gen && g.think === think), opponents = [...new Set(list.map(g => g.who))].sort().map(who => { const l = list.filter(g => g.who === who), c = x => l.filter(g => g.score === x).length; return { who, won: c(1), drawn: c(0.5), lost: c(0) }; });
+      if (think === 145000 && LOG === at('results', MAIN)) fs.writeFileSync(at('results', 'elo.json'), JSON.stringify({ page: { gen, ...e, longer: again.length ? estimate(again, x => +x.match(/\d+/)[0]) : null }, think, opponents }, null, 1) + '\n'); }
   }
 }
 if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === HERE) process.argv[2] === 'play' ? await play() : report();
