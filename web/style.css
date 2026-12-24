@@ -60,6 +60,7 @@ select { font: inherit; font-size: 15px; font-weight: 550; color: var(--text); b
 
 .side { display: flex; flex-direction: column; gap: 14px; min-width: 0; align-self: stretch; } .side .moves { flex: 1; }
 .stage { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: start; } .stage h2 { font-size: 22px; } .stage .num { text-align: right; font: 700 30px/1 Unbounded; font-variant-numeric: tabular-nums; } .stage .num small { display: block; font: 450 13px/1.4 Inter; color: var(--soft); margin-top: 4px; }
+.stage .elo b { color: var(--text); }
 .stage p { grid-column: 1 / -1; color: var(--soft); font-size: 15px; } .stage .row { grid-column: 1 / -1; margin-top: 8px; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .mind { min-height: 262px; } #mindNote { color: var(--soft); font-size: 14.5px; min-height: 22px; }

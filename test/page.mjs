@@ -1,14 +1,19 @@
 // Drives the built page in a real browser: mouse, drag, keyboard and touch.
 //   node test/page.mjs [file.html] [folder that has playwright-core]
-import { createRequire } from 'node:module'; import { pathToFileURL } from 'node:url'; import path from 'node:path'; import fs from 'node:fs'; import assert from 'node:assert/strict';
+import { createRequire } from 'node:module'; import { pathToFileURL } from 'node:url'; import path from 'node:path'; import fs from 'node:fs'; import os from 'node:os'; import assert from 'node:assert/strict';
 const root = path.join(import.meta.dirname, '..'), file = path.resolve(root, process.argv[2] || 'Chess Bot Lab.html'), host = process.argv[3] || path.join(root, '..', 'Bot Arena FPS');
 const { chromium } = createRequire(path.join(host, 'package.json'))('playwright-core');
-const br = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] }), url = pathToFileURL(file).href;
+// On the author's PC a small helper keeps the test browser at the lowest priority. Without it the test runs normally.
+const calm = await import(pathToFileURL(path.join(root, '..', 'quiet-chrome.mjs'))).catch(() => null);
+if (calm) os.setPriority(19);
+const br = await chromium.launch({ channel: 'chrome', headless: true, timeout: 300000, args: calm?.QUIET_ARGS || ['--mute-audio'] }), url = pathToFileURL(file).href;
 const errors = []; let n = 0; const ok = (t, v) => { assert.ok(v, t); n++; console.log('ok  ' + t); };
-async function open(opts, saved) { const c = await br.newContext(opts), p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text())); p.on('request', r => { if (!/^(file|blob|data):/.test(r.url())) errors.push('went online: ' + r.url()); }); if (saved) await p.addInitScript(s => localStorage.getItem('chessbotlab.v1') || localStorage.setItem('chessbotlab.v1', s), saved); await p.goto(url); await p.waitForFunction(() => window.lab); return p; }
+async function open(opts, saved) { const c = await br.newContext(opts), p = await c.newPage(); p.setDefaultTimeout(120000); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text())); p.on('request', r => { if (!/^(file|blob|data):/.test(r.url())) errors.push('went online: ' + r.url()); }); if (saved) await p.addInitScript(s => localStorage.getItem('chessbotlab.v1') || localStorage.setItem('chessbotlab.v1', s), saved); await p.goto(url); await p.waitForFunction(() => window.lab); return p; }
 const fen = p => p.evaluate(() => lab.state().fen), plies = p => p.evaluate(() => lab.b.n), sq = (p, s) => p.locator(`#board [aria-label^="${s},"]`);
-const mine = p => p.waitForFunction(() => !lab.state().busy && (lab.state().over || lab.b.side === lab.G.side), null, { timeout: 20000 });
+const mine = p => p.waitForFunction(() => !lab.state().busy && (lab.state().over || lab.b.side === lab.G.side), null, { timeout: 120000 });
 
+try {
+if (calm) await calm.quiet(br);
 { const p = await open({ viewport: { width: 1440, height: 900 } });
   await sq(p, 'e2').click(); ok('two squares offered for a pawn', await p.locator('.sq.go').count() === 2);
   await sq(p, 'e4').click(); await mine(p); ok('click a move, bot answers', await plies(p) === 2);
@@ -16,7 +21,7 @@ const mine = p => p.waitForFunction(() => !lab.state().busy && (lab.state().over
   await p.mouse.move(...mid(a)); await p.mouse.down(); await p.mouse.move(...mid(z), { steps: 6 }); await p.mouse.up(); await mine(p); ok('drag a move, bot answers', await plies(p) === 4);
   await p.waitForTimeout(300); ok('drawn pieces match the board', await p.evaluate(() => { const c = lab.b.count; return document.querySelectorAll('.pc').length === c[0] + c[1]; }));
   await p.click('text=Undo'); await p.waitForTimeout(100); ok('undo takes back both moves', await plies(p) === 2);
-  await p.locator('#hintBox').click(); await p.waitForSelector('.arrow', { timeout: 5000 }); ok('ideas for my move, with an arrow', (await p.locator('#ideas li').count()) === 5);
+  await p.locator('#hintBox').click(); await p.waitForSelector('.arrow', { timeout: 120000 }); ok('ideas for my move, with an arrow', (await p.locator('#ideas li').count()) === 5);
   await p.reload(); await p.waitForFunction(() => window.lab); ok('a reload keeps the game', await plies(p) === 2);
   await p.locator('#hintBox').click();
   await p.click('text=As Black'); await p.waitForFunction(() => lab.b.n === 1); ok('as Black, the bot opens', await p.evaluate(() => lab.b.side === 1));
@@ -36,8 +41,8 @@ const mine = p => p.waitForFunction(() => !lab.state().busy && (lab.state().over
   const before = await p.textContent('#lessonChart .name'); await p.click('text=Black won'); const l1 = await p.textContent('#lesson'); await p.click('text=20 more'); const l2 = await p.textContent('#lesson'), g = s => s.match(/from (\S+) to (\S+?)\./).slice(1).map(x => parseInt(x.replace(/[<>]/, '')));
   ok(`lessons move the guess the right way (${l1.slice(0, 60)}...)`, g(l2)[1] < g(l1)[0]); await p.click('text=White won'); ok('a new answer turns it round at once', g(await p.textContent('#lesson'))[1] >= g(l2)[1] && await p.evaluate(() => { const ys = document.querySelector('#lessonChart path').getAttribute('d').match(/ [\d.]+/g).map(Number); return ys.at(-1) < ys.at(-2); })); await p.click('#teach >> text=Reset'); ok('and leave the real bot alone', await p.textContent('#lessonChart .name') === before);
   // two stages play each other to the end
-  await p.locator('.pt').last().click(); await p.selectOption('#rival', '0'); await p.click('text=Watch it play'); await p.waitForFunction(() => lab.b.n >= 4, null, { timeout: 15000 }); await p.click('text=Pause'); const k = await plies(p); await p.waitForTimeout(1200); ok('watch and pause', await plies(p) === k); await p.click('text=Carry on'); await p.waitForFunction(k => lab.b.n > k, k); await p.click('text=Weaker'); ok('changing stage while watching starts a fresh game', await plies(p) === 0 && /You/.test(await p.textContent('#whoBottom')));
-  await p.selectOption('#rival', '0'); await p.click('text=Watch it play'); await p.waitForFunction(() => lab.b.n >= 3, null, { timeout: 15000 }); await p.click('text=Undo'); await p.waitForTimeout(300); ok('undo while watching pauses and says so', /Paused/.test(await p.textContent('#mindNote')));
+  await p.locator('.pt').last().click(); await p.selectOption('#rival', '0'); await p.click('text=Watch it play'); await p.waitForFunction(() => lab.b.n >= 4, null, { timeout: 120000 }); await p.click('text=Pause'); const k = await plies(p); await p.waitForTimeout(1200); ok('watch and pause', await plies(p) === k); await p.click('text=Carry on'); await p.waitForFunction(k => lab.b.n > k, k); await p.click('text=Weaker'); ok('changing stage while watching starts a fresh game', await plies(p) === 0 && /You/.test(await p.textContent('#whoBottom')));
+  await p.selectOption('#rival', '0'); await p.click('text=Watch it play'); await p.waitForFunction(() => lab.b.n >= 3, null, { timeout: 120000 }); await p.click('text=Undo'); await p.waitForTimeout(300); ok('undo while watching pauses and says so', /Paused/.test(await p.textContent('#mindNote')));
   await p.click('text=Stop watching'); ok('stop watching returns to a game', await plies(p) === 0);
   await sq(p, 'e2').click(); await sq(p, 'e4').click(); await mine(p); await p.waitForTimeout(100); ok('after its reply, the list says which idea it played', /last move/.test(await p.textContent('#mindTitle')) && /Played/.test(await p.textContent('#ideas .top')));
   console.log(`    ${pts} stages`); await p.close(); }
@@ -52,4 +57,5 @@ for (const [w, h] of [[375, 812], [812, 375], [1024, 600]]) { const p = await op
   const c = await p.context().newCDPSession(p), r = await sq(p, 'd2').boundingBox(), t = await sq(p, 'd4').boundingBox(), P = (q) => [{ x: q.x + q.width / 2, y: q.y + q.height / 2 }]; await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: P(r) }); await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: P(t) }); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await mine(p); ok(`${w}x${h}: finger drag`, await plies(p) === 4);
   for (const d of await p.locator('details summary').all()) await d.tap(); ok(`${w}x${h}: open tables stay inside the page`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.plain > *')].every(e => e.getBoundingClientRect().right <= innerWidth)));
   await p.close(); }
-await br.close(); assert.deepEqual(errors, []); console.log(`${n} checks passed, no page errors, nothing went online.`);
+} finally { await br.close(); }
+assert.deepEqual(errors, []); console.log(`${n} checks passed, no page errors, nothing went online.`);
